@@ -97,6 +97,9 @@ Route::middleware('auth:sanctum')->group(function () {
 
 });
 
+Route::apiresource('restaurants', RestaurantController::class)->only(['index', 'show'])->names(['index' => 'api.restaurants.index', 'show' => 'api.restaurants.show']);
+
+
 Route::get('/run-queues', function () {
     Artisan::call('queue:work', [
         '--stop-when-empty' => true,
