@@ -43,6 +43,9 @@ Route::middleware(['auth', EnsureMasterAdmin::class])
         Route::put('/plans/{plan}', [PlanCatalogController::class, 'updatePlan'])
             ->whereNumber('plan')
             ->name('plans.update');
+        Route::delete('/plans/{plan}', [PlanCatalogController::class, 'destroyPlan'])
+            ->whereNumber('plan')
+            ->name('plans.destroy');
         Route::post('/features', [PlanCatalogController::class, 'storeFeature'])
             ->name('features.store');
         Route::put('/features/{feature}', [PlanCatalogController::class, 'updateFeature'])

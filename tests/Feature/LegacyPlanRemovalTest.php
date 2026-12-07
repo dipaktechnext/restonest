@@ -35,16 +35,8 @@ it('removes legacy tenant access and catalog data while preserving paid subscrip
         'created_at' => now(),
         'updated_at' => now(),
     ]);
-    $legacyVersionId = $database->table('subscription_plan_versions')->insertGetId([
-        'subscription_plan_id' => $legacyPlanId,
-        'version' => 1,
-        'is_current' => true,
-        'is_active' => true,
-        'created_at' => now(),
-        'updated_at' => now(),
-    ]);
     $legacyPriceId = $database->table('subscription_plan_prices')->insertGetId([
-        'subscription_plan_version_id' => $legacyVersionId,
+        'subscription_plan_id' => $legacyPlanId,
         'billing_cycle' => 'legacy',
         'amount_paise' => 0,
         'currency' => 'INR',

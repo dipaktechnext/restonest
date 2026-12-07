@@ -29,7 +29,14 @@ class PlanCatalogController extends Controller
         $this->ensureAtLeastOnePrice($validated['prices'] ?? []);
         $catalog->updatePlan($plan, $validated);
 
-        return redirect()->route('admin.plans.index')->with('status', 'Plan updated with a new version.');
+        return redirect()->route('admin.plans.index')->with('status', 'Plan updated.');
+    }
+
+    public function destroyPlan(int $plan, PlanCatalogManagementService $catalog): RedirectResponse
+    {
+        $catalog->deletePlan($plan);
+
+        return redirect()->route('admin.plans.index')->with('status', 'Subscription plan deleted.');
     }
 
     public function storeFeature(Request $request, PlanCatalogManagementService $catalog): RedirectResponse

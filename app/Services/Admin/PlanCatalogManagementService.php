@@ -29,18 +29,9 @@ class PlanCatalogManagementService
                 'updated_at' => $now,
             ]);
 
-            $versionId = $database->table('subscription_plan_versions')->insertGetId([
-                'subscription_plan_id' => $planId,
-                'version' => 1,
-                'is_current' => true,
-                'is_active' => true,
-                'created_at' => $now,
-                'updated_at' => $now,
-            ]);
-
-            $this->createPricesAndEntitlements(
+            $this->savePricesAndEntitlements(
                 $database,
-                $versionId,
+                $planId,
                 $attributes['prices'],
                 $entitlements,
                 $now,
@@ -78,34 +69,44 @@ class PlanCatalogManagementService
                     'updated_at' => $now,
                 ]);
 
-            $nextVersion = (int) $database->table('subscription_plan_versions')
-                ->where('subscription_plan_id', $planId)
-                ->max('version') + 1;
-
-            $database->table('subscription_plan_versions')
-                ->where('subscription_plan_id', $planId)
-                ->where('is_current', true)
-                ->update([
-                    'is_current' => false,
-                    'updated_at' => $now,
-                ]);
-
-            $versionId = $database->table('subscription_plan_versions')->insertGetId([
-                'subscription_plan_id' => $planId,
-                'version' => $nextVersion,
-                'is_current' => true,
-                'is_active' => true,
-                'created_at' => $now,
-                'updated_at' => $now,
-            ]);
-
-            $this->createPricesAndEntitlements(
+            $this->savePricesAndEntitlements(
                 $database,
-                $versionId,
+                $planId,
                 $attributes['prices'],
                 $entitlements,
                 $now,
             );
+        });
+    }
+
+    public function deletePlan(int $planId): void
+    {
+        $database = $this->centralConnection();
+
+        $database->transaction(function () use ($database, $planId): void {
+            $plan = $database->table('subscription_plans')
+                ->where('id', $planId)
+                ->lockForUpdate()
+                ->first();
+
+            if (! $plan) {
+                abort(404);
+            }
+
+            $hasSubscriptionHistory = $database->table('tenant_subscriptions as subscriptions')
+                ->join('subscription_plan_prices as prices', 'prices.id', '=', 'subscriptions.subscription_plan_price_id')
+                ->where('prices.subscription_plan_id', $planId)
+                ->exists();
+
+            if ($hasSubscriptionHistory) {
+                throw ValidationException::withMessages([
+                    'plan' => 'This plan has subscription history and cannot be deleted. Deactivate it instead.',
+                ]);
+            }
+
+            $database->table('subscription_plans')
+                ->where('id', $planId)
+                ->delete();
         });
     }
 
@@ -148,9 +149,9 @@ class PlanCatalogManagementService
         }
     }
 
-    private function createPricesAndEntitlements(
+    private function savePricesAndEntitlements(
         Connection $database,
-        int $versionId,
+        int $planId,
         array $prices,
         array $entitlements,
         mixed $now,
@@ -163,29 +164,70 @@ class PlanCatalogManagementService
 
         foreach (['monthly', 'yearly'] as $cycle) {
             $price = $prices[$cycle] ?? null;
+            $priceQuery = $database->table('subscription_plan_prices')
+                ->where('subscription_plan_id', $planId)
+                ->where('billing_cycle', $cycle);
+
             if (! is_array($price) || ! is_numeric($price['amount'] ?? null) || (float) $price['amount'] < 0) {
-                continue;
-            }
-
-            $priceId = $database->table('subscription_plan_prices')->insertGetId([
-                'subscription_plan_version_id' => $versionId,
-                'billing_cycle' => $cycle,
-                'amount_paise' => (int) round((float) $price['amount'] * 100),
-                'currency' => strtoupper($price['currency'] ?? 'INR'),
-                'tax_mode' => $price['tax_mode'] ?? 'exclusive',
-                'is_active' => true,
-                'created_at' => $now,
-                'updated_at' => $now,
-            ]);
-
-            foreach ($activeFeatureIds as $featureId) {
-                $database->table('subscription_plan_entitlements')->insert([
-                    'subscription_plan_price_id' => $priceId,
-                    'subscription_feature_id' => $featureId,
-                    'value_json' => json_encode($entitlements[$cycle][$featureId] ?? false, JSON_THROW_ON_ERROR),
-                    'created_at' => $now,
+                $priceQuery->where('is_active', true)->update([
+                    'is_active' => false,
                     'updated_at' => $now,
                 ]);
+            } else {
+                $activePrices = (clone $priceQuery)
+                    ->where('is_active', true)
+                    ->orderByDesc('id')
+                    ->lockForUpdate()
+                    ->get(['id']);
+                $priceId = $activePrices->first()?->id;
+
+                if ($priceId !== null) {
+                    $priceQuery->where('id', '<>', $priceId)->update([
+                        'is_active' => false,
+                        'updated_at' => $now,
+                    ]);
+
+                    $database->table('subscription_plan_prices')
+                        ->where('id', $priceId)
+                        ->update([
+                            'amount_paise' => (int) round((float) $price['amount'] * 100),
+                            'currency' => strtoupper($price['currency'] ?? 'INR'),
+                            'tax_mode' => $price['tax_mode'] ?? 'exclusive',
+                            'updated_at' => $now,
+                        ]);
+                } else {
+                    $database->table('subscription_plan_prices')->insertGetId([
+                        'subscription_plan_id' => $planId,
+                        'billing_cycle' => $cycle,
+                        'amount_paise' => (int) round((float) $price['amount'] * 100),
+                        'currency' => strtoupper($price['currency'] ?? 'INR'),
+                        'tax_mode' => $price['tax_mode'] ?? 'exclusive',
+                        'is_active' => true,
+                        'created_at' => $now,
+                        'updated_at' => $now,
+                    ]);
+                }
+            }
+
+            $priceIds = $database->table('subscription_plan_prices')
+                ->where('subscription_plan_id', $planId)
+                ->where('billing_cycle', $cycle)
+                ->pluck('id');
+
+            $database->table('subscription_plan_entitlements')
+                ->whereIn('subscription_plan_price_id', $priceIds)
+                ->delete();
+
+            foreach ($priceIds as $relatedPriceId) {
+                foreach ($activeFeatureIds as $featureId) {
+                    $database->table('subscription_plan_entitlements')->insert([
+                        'subscription_plan_price_id' => $relatedPriceId,
+                        'subscription_feature_id' => $featureId,
+                        'value_json' => json_encode($entitlements[$cycle][$featureId] ?? false, JSON_THROW_ON_ERROR),
+                        'created_at' => $now,
+                        'updated_at' => $now,
+                    ]);
+                }
             }
         }
     }

@@ -16,12 +16,9 @@ class SubscriptionService
     {
         $prices = $this->centralConnection()
             ->table('subscription_plan_prices as prices')
-            ->join('subscription_plan_versions as versions', 'versions.id', '=', 'prices.subscription_plan_version_id')
-            ->join('subscription_plans as plans', 'plans.id', '=', 'versions.subscription_plan_id')
+            ->join('subscription_plans as plans', 'plans.id', '=', 'prices.subscription_plan_id')
             ->where('prices.is_active', true)
             ->whereIn('prices.billing_cycle', ['monthly', 'yearly'])
-            ->where('versions.is_current', true)
-            ->where('versions.is_active', true)
             ->where('plans.is_active', true)
             ->where('plans.is_selectable', true)
             ->orderBy('plans.display_order')
@@ -326,8 +323,7 @@ class SubscriptionService
         return $this->centralConnection()
             ->table('tenant_subscriptions as subscriptions')
             ->join('subscription_plan_prices as prices', 'prices.id', '=', 'subscriptions.subscription_plan_price_id')
-            ->join('subscription_plan_versions as versions', 'versions.id', '=', 'prices.subscription_plan_version_id')
-            ->join('subscription_plans as plans', 'plans.id', '=', 'versions.subscription_plan_id')
+            ->join('subscription_plans as plans', 'plans.id', '=', 'prices.subscription_plan_id')
             ->whereIn('subscriptions.tenant_id', $tenantIds)
             ->get([
                 'subscriptions.tenant_id',
@@ -342,13 +338,10 @@ class SubscriptionService
     private function selectablePriceQuery(Connection $connection, int $priceId): Builder
     {
         return $connection->table('subscription_plan_prices as prices')
-            ->join('subscription_plan_versions as versions', 'versions.id', '=', 'prices.subscription_plan_version_id')
-            ->join('subscription_plans as plans', 'plans.id', '=', 'versions.subscription_plan_id')
+            ->join('subscription_plans as plans', 'plans.id', '=', 'prices.subscription_plan_id')
             ->where('prices.id', $priceId)
             ->where('prices.is_active', true)
             ->whereIn('prices.billing_cycle', ['monthly', 'yearly'])
-            ->where('versions.is_current', true)
-            ->where('versions.is_active', true)
             ->where('plans.is_active', true)
             ->where('plans.is_selectable', true)
             ->select([
