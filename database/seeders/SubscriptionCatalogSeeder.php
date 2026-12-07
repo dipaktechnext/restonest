@@ -84,20 +84,6 @@ class SubscriptionCatalogSeeder extends Seeder
         }
 
         $planIds = $database->table('subscription_plans')->pluck('id', 'code');
-        foreach ($planIds as $planId) {
-            $database->table('subscription_plan_versions')->insertOrIgnore([
-                'subscription_plan_id' => $planId,
-                'version' => 1,
-                'is_current' => true,
-                'is_active' => true,
-                'created_at' => $now,
-                'updated_at' => $now,
-            ]);
-        }
-
-        $versionIds = $database->table('subscription_plan_versions')
-            ->where('version', 1)
-            ->pluck('id', 'subscription_plan_id');
 
         foreach ($this->features as $code => $feature) {
             $database->table('subscription_features')->insertOrIgnore([
@@ -235,23 +221,26 @@ class SubscriptionCatalogSeeder extends Seeder
 
         foreach ($prices as $key => $amountPaise) {
             [$planCode, $cycle] = explode(':', $key);
-            $versionId = $versionIds[$planIds[$planCode]];
-
-            $database->table('subscription_plan_prices')->insertOrIgnore([
-                'subscription_plan_version_id' => $versionId,
-                'billing_cycle' => $cycle,
-                'amount_paise' => $amountPaise,
-                'currency' => 'INR',
-                'tax_mode' => 'exclusive',
-                'is_active' => true,
-                'created_at' => $now,
-                'updated_at' => $now,
-            ]);
-
             $priceId = $database->table('subscription_plan_prices')
-                ->where('subscription_plan_version_id', $versionId)
+                ->where('subscription_plan_id', $planIds[$planCode])
                 ->where('billing_cycle', $cycle)
+                ->orderByDesc('is_active')
+                ->orderByDesc('id')
                 ->value('id');
+
+            if ($priceId === null) {
+                $priceId = $database->table('subscription_plan_prices')->insertGetId([
+                    'subscription_plan_id' => $planIds[$planCode],
+                    'billing_cycle' => $cycle,
+                    'amount_paise' => $amountPaise,
+                    'currency' => 'INR',
+                    'tax_mode' => 'exclusive',
+                    'is_active' => true,
+                    'created_at' => $now,
+                    'updated_at' => $now,
+                ]);
+            }
+
             $enabledFeatures = array_fill_keys($packageFeatures[$key], true);
 
             foreach ($this->features as $featureCode => $_feature) {

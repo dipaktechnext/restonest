@@ -18,12 +18,20 @@ return new class extends Migration
                 return;
             }
 
-            $versionIds = $database->table('subscription_plan_versions')
-                ->whereIn('subscription_plan_id', $planIds)
-                ->pluck('id');
-            $priceIds = $database->table('subscription_plan_prices')
-                ->whereIn('subscription_plan_version_id', $versionIds)
-                ->pluck('id');
+            $schema = $database->getSchemaBuilder();
+            if ($schema->hasTable('subscription_plan_versions')) {
+                $versionIds = $database->table('subscription_plan_versions')
+                    ->whereIn('subscription_plan_id', $planIds)
+                    ->pluck('id');
+                $priceIds = $database->table('subscription_plan_prices')
+                    ->whereIn('subscription_plan_version_id', $versionIds)
+                    ->pluck('id');
+            } else {
+                $versionIds = collect();
+                $priceIds = $database->table('subscription_plan_prices')
+                    ->whereIn('subscription_plan_id', $planIds)
+                    ->pluck('id');
+            }
 
             if ($priceIds->isNotEmpty()) {
                 $subscriptionIds = $database->table('tenant_subscriptions')
@@ -47,9 +55,11 @@ return new class extends Migration
                     ->delete();
             }
 
-            $database->table('subscription_plan_versions')
-                ->whereIn('id', $versionIds)
-                ->delete();
+            if ($schema->hasTable('subscription_plan_versions')) {
+                $database->table('subscription_plan_versions')
+                    ->whereIn('id', $versionIds)
+                    ->delete();
+            }
             $database->table('subscription_plans')
                 ->whereIn('id', $planIds)
                 ->delete();

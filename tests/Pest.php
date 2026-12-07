@@ -72,8 +72,7 @@ function subscriptionPriceId(string $planCode, string $billingCycle): int
 
     $priceId = DB::connection(config('tenancy.database.central_connection'))
         ->table('subscription_plan_prices as prices')
-        ->join('subscription_plan_versions as versions', 'versions.id', '=', 'prices.subscription_plan_version_id')
-        ->join('subscription_plans as plans', 'plans.id', '=', 'versions.subscription_plan_id')
+        ->join('subscription_plans as plans', 'plans.id', '=', 'prices.subscription_plan_id')
         ->where('plans.code', $planCode)
         ->where('prices.billing_cycle', $billingCycle)
         ->value('prices.id');

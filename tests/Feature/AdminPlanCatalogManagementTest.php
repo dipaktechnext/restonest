@@ -1,13 +1,15 @@
 <?php
 
+use App\Models\Tenant;
 use App\Models\User;
 use App\Services\Subscription\SubscriptionService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
 
 uses(RefreshDatabase::class);
 
-it('allows master admins to create and revise plans without changing earlier price versions', function () {
+it('allows master admins to update a plan in place and applies feature changes to current subscribers', function () {
     seedSubscriptionCatalogForTests();
 
     $admin = User::factory()->create(['is_master_admin' => true]);
@@ -47,12 +49,8 @@ it('allows master admins to create and revise plans without changing earlier pri
         ->assertRedirect(route('admin.plans.index'));
 
     $planId = (int) $database->table('subscription_plans')->where('code', 'starter_plus')->value('id');
-    $firstVersionId = (int) $database->table('subscription_plan_versions')
-        ->where('subscription_plan_id', $planId)
-        ->where('is_current', true)
-        ->value('id');
     $firstMonthlyPriceId = (int) $database->table('subscription_plan_prices')
-        ->where('subscription_plan_version_id', $firstVersionId)
+        ->where('subscription_plan_id', $planId)
         ->where('billing_cycle', 'monthly')
         ->value('id');
 
@@ -74,6 +72,12 @@ it('allows master admins to create and revise plans without changing earlier pri
             true,
             flags: JSON_THROW_ON_ERROR,
         ))->toBeTrue();
+
+    $tenant = Tenant::create(['name' => 'Plan Update Restaurant']);
+    app(SubscriptionService::class)->assignInitialPlan($tenant, $firstMonthlyPriceId, null);
+    $subscription = app(SubscriptionService::class)->activeSubscriptionFor($tenant->id);
+
+    expect(app(SubscriptionService::class)->hasFeature($subscription, 'billing.whatsapp'))->toBeFalse();
 
     $this->actingAs($admin)
         ->put(route('admin.plans.update', $planId), [
@@ -98,41 +102,27 @@ it('allows master admins to create and revise plans without changing earlier pri
         ])
         ->assertRedirect(route('admin.plans.index'));
 
-    $currentVersionId = (int) $database->table('subscription_plan_versions')
-        ->where('subscription_plan_id', $planId)
-        ->where('is_current', true)
-        ->value('id');
-    $currentMonthlyPriceId = (int) $database->table('subscription_plan_prices')
-        ->where('subscription_plan_version_id', $currentVersionId)
-        ->where('billing_cycle', 'monthly')
-        ->value('id');
-
-    expect($database->table('subscription_plan_versions')->where('subscription_plan_id', $planId)->count())
+    expect($database->table('subscription_plan_prices')->where('subscription_plan_id', $planId)->count())
         ->toBe(2)
-        ->and($database->table('subscription_plan_versions')->where('id', $firstVersionId)->value('is_current'))
-        ->toBe(0)
         ->and($database->table('subscription_plan_prices')->where('id', $firstMonthlyPriceId)->value('amount_paise'))
-        ->toBe(125000)
+        ->toBe(150000)
         ->and(json_decode(
             (string) $database->table('subscription_plan_entitlements')
-                ->where('subscription_plan_price_id', $currentMonthlyPriceId)
+                ->where('subscription_plan_price_id', $firstMonthlyPriceId)
                 ->where('subscription_feature_id', $whatsappFeatureId)
                 ->value('value_json'),
             true,
             flags: JSON_THROW_ON_ERROR,
         ))->toBeTrue();
 
-    expect(app(SubscriptionService::class)->selectablePrice($firstMonthlyPriceId))
-        ->toBeNull()
-        ->and(app(SubscriptionService::class)->selectablePrice($currentMonthlyPriceId)?->amount_paise)
+    $subscription = app(SubscriptionService::class)->activeSubscriptionFor($tenant->id);
+
+    expect(app(SubscriptionService::class)->selectablePrice($firstMonthlyPriceId)?->amount_paise)
         ->toBe(150000)
-        ->and(app(SubscriptionService::class)->hasFeature(
-            (object) [
-                'tenant_id' => 'catalog-feature-test',
-                'subscription_plan_price_id' => $currentMonthlyPriceId,
-            ],
-            'inventory.forecast',
-        ))->toBeTrue();
+        ->and($subscription->subscription_plan_price_id)->toBe($firstMonthlyPriceId)
+        ->and($subscription->amount_paise_snapshot)->toBe(125000)
+        ->and(app(SubscriptionService::class)->hasFeature($subscription, 'inventory.forecast'))->toBeTrue()
+        ->and(app(SubscriptionService::class)->hasFeature($subscription, 'billing.whatsapp'))->toBeTrue();
 });
 
 it('allows master admins to add and deactivate catalog features', function () {
@@ -204,8 +194,7 @@ it('stores numeric feature limits and validates their modes', function () {
 
     $planId = (int) $database->table('subscription_plans')->where('code', 'table_limits')->value('id');
     $priceId = (int) $database->table('subscription_plan_prices as prices')
-        ->join('subscription_plan_versions as versions', 'versions.id', '=', 'prices.subscription_plan_version_id')
-        ->where('versions.subscription_plan_id', $planId)
+        ->where('prices.subscription_plan_id', $planId)
         ->value('prices.id');
 
     expect(json_decode(
@@ -220,7 +209,12 @@ it('stores numeric feature limits and validates their modes', function () {
     $this->actingAs($admin)
         ->get(route('admin.plans.index'))
         ->assertOk()
-        ->assertSee('Up to 5');
+        ->assertSee('Up to 5')
+        ->assertSee('Delete this plan')
+        ->assertDontSee('Version ');
+
+    expect(Schema::hasTable('subscription_plan_versions'))->toBeFalse()
+        ->and(Schema::hasColumn('subscription_plan_prices', 'subscription_plan_id'))->toBeTrue();
 
     $this->actingAs($admin)
         ->post(route('admin.plans.store'), [
@@ -239,6 +233,135 @@ it('stores numeric feature limits and validates their modes', function () {
             ],
         ])
         ->assertSessionHasErrors('entitlements.monthly.'.$featureId.'.limit');
+});
+
+it('updates feature access for subscriptions using retained inactive prices', function () {
+    seedSubscriptionCatalogForTests();
+
+    $admin = User::factory()->create(['is_master_admin' => true]);
+    $database = DB::connection(config('tenancy.database.central_connection'));
+    $planId = (int) $database->table('subscription_plans')->where('code', 'economy')->value('id');
+    $monthlyPrice = $database->table('subscription_plan_prices')
+        ->where('subscription_plan_id', $planId)
+        ->where('billing_cycle', 'monthly')
+        ->where('is_active', true)
+        ->first();
+    $yearlyPrice = $database->table('subscription_plan_prices')
+        ->where('subscription_plan_id', $planId)
+        ->where('billing_cycle', 'yearly')
+        ->where('is_active', true)
+        ->first();
+    $historicalPriceId = $database->table('subscription_plan_prices')->insertGetId([
+        'subscription_plan_id' => $planId,
+        'billing_cycle' => 'monthly',
+        'amount_paise' => 79900,
+        'currency' => 'INR',
+        'tax_mode' => 'exclusive',
+        'is_active' => false,
+        'created_at' => now(),
+        'updated_at' => now(),
+    ]);
+    $whatsappFeatureId = (int) $database->table('subscription_features')
+        ->where('code', 'billing.whatsapp')
+        ->value('id');
+
+    $database->table('subscription_plan_entitlements')->insert([
+        'subscription_plan_price_id' => $historicalPriceId,
+        'subscription_feature_id' => $whatsappFeatureId,
+        'value_json' => json_encode(false, JSON_THROW_ON_ERROR),
+        'created_at' => now(),
+        'updated_at' => now(),
+    ]);
+
+    $tenant = Tenant::create(['name' => 'Archived Price Restaurant']);
+    $database->table('tenant_subscriptions')->insert([
+        'tenant_id' => $tenant->id,
+        'subscription_plan_price_id' => $historicalPriceId,
+        'status' => 'active',
+        'starts_at' => now(),
+        'ends_at' => now()->addMonth(),
+        'plan_name_snapshot' => 'Economy',
+        'billing_cycle_snapshot' => 'monthly',
+        'amount_paise_snapshot' => 79900,
+        'currency' => 'INR',
+        'tax_mode_snapshot' => 'exclusive',
+        'assigned_by' => null,
+        'created_at' => now(),
+        'updated_at' => now(),
+    ]);
+
+    $this->actingAs($admin)
+        ->put(route('admin.plans.update', $planId), [
+            'name' => 'Economy',
+            'display_order' => 1,
+            'is_active' => '1',
+            'is_selectable' => '1',
+            'prices' => [
+                'monthly' => [
+                    'amount' => number_format($monthlyPrice->amount_paise / 100, 2, '.', ''),
+                    'currency' => $monthlyPrice->currency,
+                    'tax_mode' => $monthlyPrice->tax_mode,
+                ],
+                'yearly' => [
+                    'amount' => number_format($yearlyPrice->amount_paise / 100, 2, '.', ''),
+                    'currency' => $yearlyPrice->currency,
+                    'tax_mode' => $yearlyPrice->tax_mode,
+                ],
+            ],
+            'entitlements' => [
+                'monthly' => [$whatsappFeatureId => ['enabled' => '1']],
+            ],
+        ])
+        ->assertRedirect(route('admin.plans.index'));
+
+    $subscription = app(SubscriptionService::class)->activeSubscriptionFor($tenant->id);
+
+    expect(app(SubscriptionService::class)->hasFeature($subscription, 'billing.whatsapp'))->toBeTrue()
+        ->and($subscription->amount_paise_snapshot)->toBe(79900)
+        ->and($database->table('subscription_plan_prices')->where('id', $historicalPriceId)->value('is_active'))->toBe(0);
+});
+
+it('deletes an unassigned plan and its catalog data', function () {
+    seedSubscriptionCatalogForTests();
+
+    $admin = User::factory()->create(['is_master_admin' => true]);
+    $database = DB::connection(config('tenancy.database.central_connection'));
+    $planId = (int) $database->table('subscription_plans')->where('code', 'economy')->value('id');
+    $priceIds = $database->table('subscription_plan_prices')
+        ->where('subscription_plan_id', $planId)
+        ->pluck('id');
+
+    expect($priceIds)->not->toBeEmpty();
+
+    $this->actingAs($admin)
+        ->delete(route('admin.plans.destroy', $planId))
+        ->assertRedirect(route('admin.plans.index'))
+        ->assertSessionHas('status', 'Subscription plan deleted.');
+
+    expect($database->table('subscription_plans')->where('id', $planId)->exists())->toBeFalse()
+        ->and($database->table('subscription_plan_prices')->whereIn('id', $priceIds)->exists())->toBeFalse()
+        ->and($database->table('subscription_plan_entitlements')->whereIn('subscription_plan_price_id', $priceIds)->exists())->toBeFalse();
+});
+
+it('prevents deleting a plan with subscription history', function () {
+    $priceId = subscriptionPriceId('economy', 'monthly');
+    $database = DB::connection(config('tenancy.database.central_connection'));
+    $planId = (int) $database->table('subscription_plans')->where('code', 'economy')->value('id');
+    $admin = User::factory()->create(['is_master_admin' => true]);
+    $tenant = Tenant::create(['name' => 'Plan History Restaurant']);
+
+    try {
+        app(SubscriptionService::class)->assignInitialPlan($tenant, $priceId, null);
+
+        $this->actingAs($admin)
+            ->delete(route('admin.plans.destroy', $planId))
+            ->assertSessionHasErrors('plan');
+
+        expect($database->table('subscription_plans')->where('id', $planId)->exists())->toBeTrue()
+            ->and($database->table('tenant_subscriptions')->where('tenant_id', $tenant->id)->exists())->toBeTrue();
+    } finally {
+        $tenant->delete();
+    }
 });
 
 it('protects catalog changes from non-admin users', function () {

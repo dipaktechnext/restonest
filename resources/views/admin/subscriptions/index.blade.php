@@ -550,7 +550,7 @@
                                 @if (! is_null($daysLeft) && $daysLeft >= 0 && $daysLeft <= 30)
                                     <span class="admin-note-warn">{{ $daysLeft === 0 ? 'Ends today' : 'Ends in '.$daysLeft.' '.\Illuminate\Support\Str::plural('day', $daysLeft) }}</span>
                                 @endif
-                                @if (! $subscription->plan_is_active || ! $subscription->price_is_active)
+                                @if (! $subscription->plan_is_active)
                                     <span class="admin-note-warn">Catalog inactive</span>
                                 @endif
                             </div>
@@ -646,7 +646,7 @@
                                             <div class="small admin-data-muted">No events recorded.</div>
                                         @endif
                                         <div class="small admin-data-muted mt-3 pt-3 border-top">
-                                            Plan {{ $subscription->plan_code }} · v{{ $subscription->plan_version }}
+                                            Plan {{ $subscription->plan_code }}
                                             <br>Assigned by {{ $subscription->assigned_by_name ?: 'System' }}
                                         </div>
                                         <button type="button" class="admin-copy mt-3" data-copy="{{ $subscription->tenant_id }}">Copy tenant ID</button>

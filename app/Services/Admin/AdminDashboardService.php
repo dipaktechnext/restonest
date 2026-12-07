@@ -46,8 +46,7 @@ class AdminDashboardService
                 ->get(),
             'plan_breakdown' => $database->table('tenant_subscriptions as subscriptions')
                 ->join('subscription_plan_prices as prices', 'prices.id', '=', 'subscriptions.subscription_plan_price_id')
-                ->join('subscription_plan_versions as versions', 'versions.id', '=', 'prices.subscription_plan_version_id')
-                ->join('subscription_plans as plans', 'plans.id', '=', 'versions.subscription_plan_id')
+                ->join('subscription_plans as plans', 'plans.id', '=', 'prices.subscription_plan_id')
                 ->select('plans.code', 'plans.name', 'plans.display_order')
                 ->selectRaw('COUNT(subscriptions.id) as subscriptions_count')
                 ->groupBy('plans.code', 'plans.name', 'plans.display_order')
@@ -83,14 +82,11 @@ class AdminDashboardService
         $plans = $database->table('subscription_plans')
             ->orderBy('display_order')
             ->get();
-        $versions = $database->table('subscription_plan_versions')
-            ->orderByDesc('version')
-            ->get()
-            ->groupBy('subscription_plan_id');
         $prices = $database->table('subscription_plan_prices')
+            ->where('is_active', true)
             ->orderBy('billing_cycle')
             ->get()
-            ->groupBy('subscription_plan_version_id');
+            ->groupBy('subscription_plan_id');
         $entitlements = $database->table('subscription_plan_entitlements as entitlements')
             ->join('subscription_features as features', 'features.id', '=', 'entitlements.subscription_feature_id')
             ->orderBy('features.category')
@@ -112,23 +108,17 @@ class AdminDashboardService
             ->groupBy('subscription_plan_price_id');
 
         foreach ($plans as $plan) {
-            $plan->versions = $versions->get($plan->id, collect());
+            $plan->prices = $prices->get($plan->id, collect());
 
-            foreach ($plan->versions as $version) {
-                $version->prices = $prices->get($version->id, collect());
-
-                foreach ($version->prices as $price) {
-                    $price->entitlements = $entitlements->get($price->id, collect());
-                    $price->enabled_features_count = $price->entitlements
-                        ->filter(fn (object $entitlement): bool => (
-                            $this->isEnabledEntitlement($entitlement->value)
-                            || ($entitlement->entitlement_type === 'limit' && $entitlement->value === false)
-                        ) && (bool) $entitlement->feature_is_active)
-                        ->count();
-                }
+            foreach ($plan->prices as $price) {
+                $price->entitlements = $entitlements->get($price->id, collect());
+                $price->enabled_features_count = $price->entitlements
+                    ->filter(fn (object $entitlement): bool => (
+                        $this->isEnabledEntitlement($entitlement->value)
+                        || ($entitlement->entitlement_type === 'limit' && $entitlement->value === false)
+                    ) && (bool) $entitlement->feature_is_active)
+                    ->count();
             }
-
-            $plan->current_version = $plan->versions->firstWhere('is_current', true);
         }
 
         $features = $database->table('subscription_features')
@@ -156,8 +146,7 @@ class AdminDashboardService
         $subscriptions = $database->table('tenant_subscriptions as subscriptions')
             ->join('tenants', 'tenants.id', '=', 'subscriptions.tenant_id')
             ->join('subscription_plan_prices as prices', 'prices.id', '=', 'subscriptions.subscription_plan_price_id')
-            ->join('subscription_plan_versions as versions', 'versions.id', '=', 'prices.subscription_plan_version_id')
-            ->join('subscription_plans as plans', 'plans.id', '=', 'versions.subscription_plan_id')
+            ->join('subscription_plans as plans', 'plans.id', '=', 'prices.subscription_plan_id')
             ->leftJoin('users as assigned_by_user', 'assigned_by_user.id', '=', 'subscriptions.assigned_by')
             ->select([
                 'subscriptions.id',
@@ -173,10 +162,7 @@ class AdminDashboardService
                 'subscriptions.created_at',
                 'tenants.name as restaurant_name',
                 'plans.code as plan_code',
-                'versions.version as plan_version',
                 'plans.is_active as plan_is_active',
-                'versions.is_active as plan_version_is_active',
-                'prices.is_active as price_is_active',
                 'assigned_by_user.name as assigned_by_name',
             ])
             ->orderByDesc('subscriptions.created_at')
