@@ -76,6 +76,13 @@ class PlanCatalogController extends Controller
         return redirect()->route('admin.plans.index')->with('status', 'Feature updated.');
     }
 
+    public function destroyFeature(int $feature, PlanCatalogManagementService $catalog): RedirectResponse
+    {
+        $catalog->deleteFeature($feature);
+
+        return redirect()->route('admin.plans.index')->with('status', 'Feature deleted from the catalog.');
+    }
+
     /**
      * @return array<string, mixed>
      */

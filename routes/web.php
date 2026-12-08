@@ -51,6 +51,9 @@ Route::middleware(['auth', EnsureMasterAdmin::class])
         Route::put('/features/{feature}', [PlanCatalogController::class, 'updateFeature'])
             ->whereNumber('feature')
             ->name('features.update');
+        Route::delete('/features/{feature}', [PlanCatalogController::class, 'destroyFeature'])
+            ->whereNumber('feature')
+            ->name('features.destroy');
         Route::get('/subscriptions', [DashboardController::class, 'subscriptions'])
             ->name('subscriptions.index');
         Route::get('/restaurants', [RestaurantController::class, 'index'])
