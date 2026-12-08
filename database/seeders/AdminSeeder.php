@@ -14,11 +14,10 @@ class AdminSeeder extends Seeder
         $admin = User::updateOrCreate(
             ['email' => 'admin@example.com'],
             [
-                'first_name' => 'Super Admin',
-                'phone'      => '9999999999',
+                'name' => 'Super Admin',
+                
                 'password'   => 'Admin@123',   // 'hashed' cast auto-hash karega
-                'role'       => User::ROLE_ADMIN,
-                'status'     => User::STATUS_ACTIVE,
+               
             ]
         );
 

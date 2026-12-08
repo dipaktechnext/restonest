@@ -1,5 +1,4 @@
 <?php
-
 use App\Http\Controllers\Api\Auth\PasswordResetController;
 use App\Http\Controllers\Api\Auth\TokenController;
 use App\Http\Controllers\Api\Cart\CartController;
@@ -14,6 +13,7 @@ use App\Http\Controllers\Api\Restaurant\RestaurantController;
 use App\Http\Controllers\Api\Settings\SettingsController;
 use App\Http\Controllers\Api\SubscriptionController;
 use App\Http\Controllers\Api\Table\ReservationController;
+use App\Http\Controllers\Api\Dashboard\DashboardController;
 use App\Http\Controllers\Api\Table\TableController;
 use App\Http\Controllers\Api\Waiter\WaiterController;
 use App\Http\Controllers\Api\WhatsappBillingController;
@@ -36,30 +36,32 @@ Route::middleware('auth:sanctum')->group(function () {
         Route::get('/restaurant', [RestaurantController::class, 'show'])->name('api.restaurant.show');
         Route::get('/subscription', [SubscriptionController::class, 'show'])->name('api.subscription.show');
         Route::post('whatsapp-billing/test', [WhatsappBillingController::class, 'sendTestMessage'])
-            ->name('api.whatsapp-billing.test');
+        ->name('api.whatsapp-billing.test');
         Route::post('whatsapp-billing/invoice-test', [WhatsappBillingController::class, 'dispatchInvoiceTest'])
-            ->name('api.whatsapp-billing.invoice-test');
+        ->name('api.whatsapp-billing.invoice-test');
         Route::apiResource('categories', CategoryController::class)->names(['index' => 'api.categories.index', 'store' => 'api.categories.store', 'show' => 'api.categories.show', 'update' => 'api.categories.update', 'destroy' => 'api.categories.destroy']);
         Route::apiResource('menu-items', MenuItemController::class)->names(['index' => 'api.menu-items.index', 'store' => 'api.menu-items.store', 'show' => 'api.menu-items.show', 'update' => 'api.menu-items.update', 'destroy' => 'api.menu-items.destroy']);
         Route::apiResource('menu-items.variants', MenuVariantController::class)->names(['index' => 'api.menu-items.variants.index', 'store' => 'api.menu-items.variants.store', 'show' => 'api.menu-items.variants.show', 'update' => 'api.menu-items.variants.update', 'destroy' => 'api.menu-items.variants.destroy']);
         Route::apiResource('menu-items.addons', MenuAddonController::class)->names(['index' => 'api.menu-items.addons.index', 'store' => 'api.menu-items.addons.store', 'show' => 'api.menu-items.addons.show', 'update' => 'api.menu-items.addons.update', 'destroy' => 'api.menu-items.addons.destroy']);
         Route::apiResource('tables', TableController::class)
-            ->names(['index' => 'api.tables.index', 'store' => 'api.tables.store', 'show' => 'api.tables.show', 'update' => 'api.tables.update', 'destroy' => 'api.tables.destroy']);
+        ->names(['index' => 'api.tables.index', 'store' => 'api.tables.store', 'show' => 'api.tables.show', 'update' => 'api.tables.update', 'destroy' => 'api.tables.destroy']);
         Route::apiResource('waiter', WaiterController::class)
-            ->names(['index' => 'api.waiter.index', 'store' => 'api.waiter.store', 'show' => 'api.waiter.show', 'update' => 'api.waiter.update', 'destroy' => 'api.waiter.destroy']);
+        ->names(['index' => 'api.waiter.index', 'store' => 'api.waiter.store', 'show' => 'api.waiter.show', 'update' => 'api.waiter.update', 'destroy' => 'api.waiter.destroy']);
         Route::apiResource('customer', CustomerController::class)
-            ->names(['index' => 'api.customer.index', 'store' => 'api.customer.store', 'show' => 'api.customer.show', 'update' => 'api.customer.update', 'destroy' => 'api.customer.destroy']);
+        ->names(['index' => 'api.customer.index', 'store' => 'api.customer.store', 'show' => 'api.customer.show', 'update' => 'api.customer.update', 'destroy' => 'api.customer.destroy']);
         Route::apiResource('settings', SettingsController::class)
-            ->names(['index' => 'api.settings.index', 'store' => 'api.settings.store', 'show' => 'api.settings.show', 'update' => 'api.settings.update', 'destroy' => 'api.settings.destroy']);
+        ->names(['index' => 'api.settings.index', 'store' => 'api.settings.store', 'show' => 'api.settings.show', 'update' => 'api.settings.update', 'destroy' => 'api.settings.destroy']);
 
         Route::get('customer-rewards/points', [CustomerRewardController::class, 'balance'])
-            ->name('api.customer-rewards.balance');
+        ->name('api.customer-rewards.balance');
         Route::post('customer-rewards/preview', [CustomerRewardController::class, 'preview'])
-            ->name('api.customer-rewards.preview');
+        ->name('api.customer-rewards.preview');
         Route::post('customer-rewards/calculate', [CustomerRewardController::class, 'calculate'])
-            ->name('api.customer-rewards.calculate');
+        ->name('api.customer-rewards.calculate');
         Route::post('customer-rewards/redeem', [CustomerRewardController::class, 'redeem'])
-            ->name('api.customer-rewards.redeem');
+        ->name('api.customer-rewards.redeem');
+        Route::get('dashboard-statistics', [DashboardController::class, 'statistics'])
+        ->name('api.dashboard.statistics');
 
         Route::prefix('cart/{tableId}')
             ->group(function () {
@@ -96,9 +98,6 @@ Route::middleware('auth:sanctum')->group(function () {
     });
 
 });
-
-Route::apiresource('restaurants', RestaurantController::class)->only(['index', 'show'])->names(['index' => 'api.restaurants.index', 'show' => 'api.restaurants.show']);
-
 
 Route::get('/run-queues', function () {
     Artisan::call('queue:work', [
