@@ -67,7 +67,20 @@
     .btn-restonest:focus-visible {
         box-shadow: 0 0 0 0.2rem rgb(35 138 22 / 30%);
     }
-
+.heading-top {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 10px;
+}
+.left-btn a {
+    background: #d0f2c8;
+    padding: 5px 10px;
+    border-radius: 25px;
+    font-size: 12px;
+    font-weight: 500;
+    color: #2f801a;
+}
 </style>
 @endsection
 
@@ -75,13 +88,18 @@
 <div class="restaurants-page min-vh-100">
     <main class="container py-4 py-lg-5">
         <div class="row justify-content-center">
-            <section class="col-12 col-lg-8 col-xl-7" aria-labelledby="restaurant-form-heading">
+            <section class="col-12 col-lg-8 col-xl-8" aria-labelledby="restaurant-form-heading">
                 <div class="restaurants-panel">
                     <div class="p-4">
-                        <a href="{{ route('admin.restaurants.index') }}" data-ajax-page class="small text-decoration-none">&larr; All restaurants</a>
-                        <h1 id="restaurant-form-heading" class="h4 fw-bold mt-3 mb-1">Create restaurant</h1>
-                        <p class="restaurants-muted small mb-4">This sets up its own database and the owner's login after platform owner approval.</p>
-
+                        <div class="heading-top">
+                            <div class="left-btn">
+                                <a href="{{ route('admin.restaurants.index') }}" data-ajax-page class="small text-decoration-none">&larr; All restaurants</a>
+                            </div>
+                            <div class="text-end">
+                                <h1 id="restaurant-form-heading" class="h4 fw-bold mb-0">Create restaurant</h1>
+                                <p class="restaurants-muted small mb-4">This sets up its own database and the owner's login after platform owner approval.</p>
+                            </div>
+                        </div>
                         @if ($errors->any())
                             <div role="alert" class="alert alert-danger">
                                 <ul class="mb-0 ps-3">

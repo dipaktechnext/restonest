@@ -10,7 +10,7 @@
     @if (request()->routeIs('admin.*'))
         <style>
             .admin-workspace {
-                --admin-sidebar-width: 15.5rem;
+                --admin-sidebar-width: 13.5rem;
                 min-height: 100vh;
                 background: #f5f6f4;
             }
@@ -37,10 +37,10 @@
             }
 
             .admin-sidebar-brand img {
-                display: block;
-                width: auto;
-                max-width: 11rem;
-                height: 2.35rem;
+                   display: block;
+                   width: auto;
+                   max-width: 10rem;
+                   height: auto;
             }
 
             .admin-sidebar-label {
@@ -123,16 +123,21 @@
             }
 
             .admin-sidebar-logout {
-                width: 100%;
-                margin-top: 0.85rem;
-                padding: 0.58rem 0.75rem;
-                border: 1px solid #dfe4dd;
-                border-radius: 0.35rem;
-                background: transparent;
-                color: #4a574a;
-                font-size: 0.82rem;
-                font-weight: 700;
-                text-align: left;
+    width: 100%;
+    margin-top: 0.85rem;
+    padding: 0.58rem 0.75rem;
+    border: none;
+    border-radius: 0.35rem;
+    background: #d61f1f;
+    color: #ffffff;
+    font-size: 0.82rem;
+    font-weight: 700;
+    display: flex;
+    align-items: center;
+    gap: 0.65rem;
+    text-decoration: none;
+    transition: background-color 120ms ease, color 120ms ease;
+    justify-content: center;
             }
 
             .admin-sidebar-logout:hover,
@@ -343,14 +348,6 @@
             }
 
             document.documentElement.innerHTML = page.documentElement.innerHTML;
-            document.querySelectorAll('script[data-admin-page-script]').forEach((script) => {
-                const activeScript = document.createElement('script');
-                Array.from(script.attributes).forEach(({ name, value }) => {
-                    activeScript.setAttribute(name, value);
-                });
-                activeScript.textContent = script.textContent;
-                script.replaceWith(activeScript);
-            });
         };
 
         const showAdminFormError = (form) => {

@@ -13,11 +13,6 @@
         color: #717a71;
     }
 
-    .dashboard-page-heading {
-        border-bottom: 1px solid #e1e5df;
-        padding-bottom: 1.25rem;
-    }
-
     .dashboard-page-heading h1 {
         font-size: 1.65rem;
         font-weight: 650;
@@ -27,12 +22,18 @@
     .dashboard-kpis {
         display: grid;
         grid-template-columns: repeat(4, minmax(0, 1fr));
-        margin-bottom: 2rem;
+        margin-bottom: 1rem;
         border: 1px solid #e1e5df;
         border-radius: 0.45rem;
         background: #fff;
     }
-
+.dashboard-section-heading a {
+    background: #d0f2c8;
+    padding: 2px 10px;
+    border-radius: 25px;
+    font-size: 12px;
+    font-weight: 500;
+}
     .dashboard-kpi {
         min-width: 0;
         padding: 1rem 1.2rem;
@@ -43,9 +44,9 @@
     }
 
     .dashboard-kpi-label {
-        color: #717a71;
-        font-size: 0.78rem;
-        font-weight: 500;
+           color: #40ad25;
+    font-size: 14px;
+    font-weight: 500;
     }
 
     .dashboard-kpi-value {
@@ -131,7 +132,7 @@
 
 @section('body')
 <div class="admin-dashboard">
-    <main class="container-fluid px-3 px-lg-4 py-4 py-lg-5">
+    <main class="container-fluid px-3 px-lg-4 py-4">
         <div class="dashboard-page-heading d-flex flex-wrap align-items-center justify-content-between gap-3 mb-4">
             <div>
                 <h1 class="mb-1">Overview</h1>
@@ -231,7 +232,7 @@
                             <div class="dashboard-summary-row d-flex align-items-start justify-content-between gap-3">
                                 <div>
                                     <div class="fw-semibold">{{ $subscription->restaurant_name }}</div>
-                                    <div class="small dashboard-muted">{{ $subscription->plan_name_snapshot }} · {{ ucfirst($subscription->billing_cycle_snapshot) }}</div>
+                                    <div class="small dashboard-muted">{{ $subscription->plan_name_snapshot }} 路 {{ ucfirst($subscription->billing_cycle_snapshot) }}</div>
                                 </div>
                                 <span class="small text-capitalize">{{ $subscription->display_status }}</span>
                             </div>

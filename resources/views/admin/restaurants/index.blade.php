@@ -87,17 +87,17 @@
     }
 
     .restaurant-count {
-        display: inline-flex;
-        align-items: center;
-        gap: 0.55rem;
-        padding: 0.55rem 0.8rem;
-        border: 1px solid #d5e7d0;
-        border-radius: 999px;
-        background: #edf6e9;
-        color: var(--restonest-green-dark);
-        font-size: 0.9rem;
-        font-weight: 600;
-        white-space: nowrap;
+            display: inline-flex;
+    align-items: center;
+    gap: 0.55rem;
+    padding: 2px 12px;
+    border: 1px solid #d5e7d0;
+    border-radius: 999px;
+    background: #edf6e9;
+    color: var(--restonest-green-dark);
+    font-size: 0.9rem;
+    font-weight: 600;
+    white-space: nowrap;
     }
 
     .restaurant-count strong {
@@ -121,7 +121,7 @@
     }
 
     .restaurant-table tbody td {
-        padding: 1rem;
+        padding: 4px 12px;
         border-color: #edf0e9;
         vertical-align: middle;
     }
@@ -191,7 +191,7 @@
 
 @section('body')
 <div class="restaurants-page min-vh-100">
-    <main class="container py-4 py-lg-5">
+    <main class="container py-4">
         @if (session('status'))
             <div role="status" class="alert alert-success">{{ session('status') }}</div>
         @endif
@@ -201,7 +201,6 @@
 
         <div class="restaurant-page-heading mb-4">
             <div>
-                <div class="restaurant-eyebrow mb-1">Restaurant management</div>
                 <h1 class="h3 fw-bold mb-1">Restaurants</h1>
                 <p class="restaurants-muted mb-0">Manage restaurant accounts, access, and tenant databases.</p>
             </div>
@@ -212,7 +211,7 @@
         </div>
 
         <section class="restaurants-panel" aria-labelledby="restaurant-list-heading">
-            <div class="px-4 pt-4 pb-3 border-bottom">
+            <div class="px-4 pt-3 pb-3 border-bottom">
                 <h2 id="restaurant-list-heading" class="h5 fw-bold mb-1">All restaurants</h2>
                 <p class="restaurants-muted small mb-0">Each restaurant has its own database.</p>
             </div>
@@ -245,8 +244,8 @@
                                                     <span class="badge text-bg-secondary">Platform admin</span>
                                                 @endif
                                             </div>
-                                            <div class="small restaurants-muted text-break mt-1">{{ $linkedUser->email }}</div>
-                                            <div class="small restaurants-muted mt-1">
+                                            <div class="small restaurants-muted text-break">{{ $linkedUser->email }}</div>
+                                            <div class="small restaurants-muted">
                                                 @if ($linkedUser->email_verified_at)
                                                     Verified account
                                                 @else
@@ -270,7 +269,7 @@
                                     @if ($subscription)
                                         <div class="fw-semibold">{{ $subscription->plan_name_snapshot }}</div>
                                         <div class="small restaurants-muted text-capitalize">
-                                            {{ $subscription->billing_cycle_snapshot }} · {{ $subscription->status }}
+                                            {{ $subscription->billing_cycle_snapshot }} 路 {{ $subscription->status }}
                                         </div>
                                     @else
                                         <span class="restaurants-muted">Not assigned</span>
@@ -288,7 +287,6 @@
                                         @if ($restaurant->users->isNotEmpty())
                                             <a href="{{ route('admin.restaurants.edit', $restaurant) }}" data-ajax-page class="btn btn-sm btn-outline-primary" aria-label="Edit {{ $restaurant->name }}" title="Edit restaurant">
                                                 <svg class="restaurant-action-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20h9"></path><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L8 18l-4 1 1-4Z"></path></svg>
-                                                <span>Edit</span>
                                             </a>
                                         @endif
                                         <form method="POST" action="{{ route('admin.restaurants.status', $restaurant) }}" class="d-inline">
@@ -298,12 +296,10 @@
                                             @if ($restaurant->is_active)
                                                 <button type="submit" class="btn btn-sm btn-outline-danger" aria-label="Deactivate {{ $restaurant->name }}" title="Deactivate restaurant">
                                                     <svg class="restaurant-action-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><path d="M8 12h8"></path></svg>
-                                                    <span>Deactivate</span>
                                                 </button>
                                             @else
                                                 <button type="submit" class="btn btn-sm btn-outline-success" aria-label="Activate {{ $restaurant->name }}" title="Activate restaurant">
                                                     <svg class="restaurant-action-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><path d="m8 12 2.5 2.5L16 9"></path></svg>
-                                                    <span>Activate</span>
                                                 </button>
                                             @endif
                                         </form>
