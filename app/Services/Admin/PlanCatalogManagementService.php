@@ -149,6 +149,17 @@ class PlanCatalogManagementService
         }
     }
 
+    public function deleteFeature(int $featureId): void
+    {
+        $deleted = $this->centralConnection()->table('subscription_features')
+            ->where('id', $featureId)
+            ->delete();
+
+        if ($deleted === 0) {
+            abort(404);
+        }
+    }
+
     private function savePricesAndEntitlements(
         Connection $database,
         int $planId,

@@ -343,6 +343,14 @@
             }
 
             document.documentElement.innerHTML = page.documentElement.innerHTML;
+            document.querySelectorAll('script[data-admin-page-script]').forEach((script) => {
+                const activeScript = document.createElement('script');
+                Array.from(script.attributes).forEach(({ name, value }) => {
+                    activeScript.setAttribute(name, value);
+                });
+                activeScript.textContent = script.textContent;
+                script.replaceWith(activeScript);
+            });
         };
 
         const showAdminFormError = (form) => {

@@ -683,6 +683,11 @@
                                 <td><div class="admin-feature-description">{{ $feature->description ?: 'No description provided.' }}</div></td>
                                 <td class="text-end">
                                     <button type="button" class="btn btn-sm btn-outline-success" data-modal-open="edit-feature-{{ $feature->id }}">Edit</button>
+                                    <form method="POST" action="{{ route('admin.features.destroy', $feature->id) }}" class="d-inline" onsubmit="return confirm('Permanently delete this feature? Its plan access settings and tenant overrides will also be removed. This cannot be undone.');">
+                                        @csrf
+                                        @method('DELETE')
+                                        <button class="btn btn-sm btn-outline-danger" type="submit">Delete</button>
+                                    </form>
 
                                     <dialog class="admin-modal admin-modal-sm text-start" id="edit-feature-{{ $feature->id }}" aria-labelledby="edit-feature-{{ $feature->id }}-title">
                                         <div class="admin-modal-header">
@@ -901,6 +906,7 @@
 
     // Remember which modal was submitted so it can reopen if validation fails
     root.addEventListener('submit', function (event) {
+        event.stopPropagation();
         var dialog = event.target.closest('dialog');
         if (dialog) {
             try { sessionStorage.setItem(KEY, dialog.id); } catch (e) {}

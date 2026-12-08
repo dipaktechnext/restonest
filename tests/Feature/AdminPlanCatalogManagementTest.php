@@ -165,6 +165,42 @@ it('allows master admins to add and deactivate catalog features', function () {
         ->and($feature->is_active)->toBe(0);
 });
 
+it('allows master admins to delete catalog features and their access records', function () {
+    seedSubscriptionCatalogForTests();
+
+    $admin = User::factory()->create(['is_master_admin' => true]);
+    $database = DB::connection(config('tenancy.database.central_connection'));
+    $featureId = (int) $database->table('subscription_features')
+        ->where('code', 'pos.dashboard')
+        ->value('id');
+    $tenant = Tenant::create(['name' => 'Feature Deletion Restaurant']);
+
+    $database->table('tenant_feature_overrides')->insert([
+        'tenant_id' => $tenant->id,
+        'subscription_feature_id' => $featureId,
+        'value_json' => json_encode(true, JSON_THROW_ON_ERROR),
+        'starts_at' => null,
+        'ends_at' => null,
+        'reason' => 'Feature deletion test',
+        'granted_by' => null,
+        'created_at' => now(),
+        'updated_at' => now(),
+    ]);
+
+    $this->actingAs($admin)
+        ->get(route('admin.plans.index'))
+        ->assertOk()
+        ->assertSee('Delete', false);
+
+    $this->delete(route('admin.features.destroy', $featureId))
+        ->assertRedirect(route('admin.plans.index'))
+        ->assertSessionHas('status', 'Feature deleted from the catalog.');
+
+    expect($database->table('subscription_features')->where('id', $featureId)->exists())->toBeFalse()
+        ->and($database->table('subscription_plan_entitlements')->where('subscription_feature_id', $featureId)->exists())->toBeFalse()
+        ->and($database->table('tenant_feature_overrides')->where('subscription_feature_id', $featureId)->exists())->toBeFalse();
+});
+
 it('stores numeric feature limits and validates their modes', function () {
     seedSubscriptionCatalogForTests();
 
@@ -375,5 +411,9 @@ it('protects catalog changes from non-admin users', function () {
 
     $this->actingAs($user)
         ->post(route('admin.features.store'), [])
+        ->assertForbidden();
+
+    $this->actingAs($user)
+        ->delete(route('admin.features.destroy', 1))
         ->assertForbidden();
 });

@@ -705,7 +705,7 @@
     </main>
 </div>
 
-<script>
+<script data-admin-page-script>
 (function () {
     var root = document.querySelector('.admin-data-page');
     if (!root) return;
