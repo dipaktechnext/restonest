@@ -6,6 +6,9 @@ use App\Http\Controllers\Api\Cart\CartController;
 use App\Http\Controllers\Api\Category\CategoryController;
 use App\Http\Controllers\Api\Customer\CustomerController;
 use App\Http\Controllers\Api\CustomerReward\CustomerRewardController;
+use App\Http\Controllers\Api\Dashboard\DashboardController;
+use App\Http\Controllers\Api\Material\MaterialController;
+use App\Http\Controllers\Api\Material\MaterialTransactionController;
 use App\Http\Controllers\Api\MenuItem\MenuAddonController;
 use App\Http\Controllers\Api\MenuItem\MenuItemController;
 use App\Http\Controllers\Api\MenuItem\MenuVariantController;
@@ -40,6 +43,12 @@ Route::middleware('auth:sanctum')->group(function () {
         Route::post('whatsapp-billing/invoice-test', [WhatsappBillingController::class, 'dispatchInvoiceTest'])
             ->name('api.whatsapp-billing.invoice-test');
         Route::apiResource('categories', CategoryController::class)->names(['index' => 'api.categories.index', 'store' => 'api.categories.store', 'show' => 'api.categories.show', 'update' => 'api.categories.update', 'destroy' => 'api.categories.destroy']);
+        Route::apiResource('materials', MaterialController::class)
+            ->names(['index' => 'api.materials.index', 'store' => 'api.materials.store', 'show' => 'api.materials.show', 'update' => 'api.materials.update', 'destroy' => 'api.materials.destroy']);
+        Route::get('materials/{material}/transactions', [MaterialTransactionController::class, 'index'])
+            ->name('api.materials.transactions.index');
+        Route::post('materials/{material}/transactions', [MaterialTransactionController::class, 'store'])
+            ->name('api.materials.transactions.store');
         Route::apiResource('menu-items', MenuItemController::class)->names(['index' => 'api.menu-items.index', 'store' => 'api.menu-items.store', 'show' => 'api.menu-items.show', 'update' => 'api.menu-items.update', 'destroy' => 'api.menu-items.destroy']);
         Route::apiResource('menu-items.variants', MenuVariantController::class)->names(['index' => 'api.menu-items.variants.index', 'store' => 'api.menu-items.variants.store', 'show' => 'api.menu-items.variants.show', 'update' => 'api.menu-items.variants.update', 'destroy' => 'api.menu-items.variants.destroy']);
         Route::apiResource('menu-items.addons', MenuAddonController::class)->names(['index' => 'api.menu-items.addons.index', 'store' => 'api.menu-items.addons.store', 'show' => 'api.menu-items.addons.show', 'update' => 'api.menu-items.addons.update', 'destroy' => 'api.menu-items.addons.destroy']);
@@ -60,6 +69,9 @@ Route::middleware('auth:sanctum')->group(function () {
             ->name('api.customer-rewards.calculate');
         Route::post('customer-rewards/redeem', [CustomerRewardController::class, 'redeem'])
             ->name('api.customer-rewards.redeem');
+
+        Route::get('dashboard-statistics', [DashboardController::class, 'statistics'])
+            ->name('api.dashboard.statistics');
 
         Route::prefix('cart/{tableId}')
             ->group(function () {
