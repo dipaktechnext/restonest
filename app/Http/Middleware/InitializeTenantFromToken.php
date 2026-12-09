@@ -72,29 +72,6 @@ class InitializeTenantFromToken
 
         $subscription = $this->subscriptions->activeSubscriptionFor((string) $tenant->getTenantKey());
 
-        if (! $subscription) {
-            return $this->errorResponse(
-                'This restaurant does not have an active subscription.',
-                Response::HTTP_FORBIDDEN,
-            );
-        }
-
-        if (
-            (string) $user->tenant_id !== (string) $tenant->getTenantKey()
-            && ! $this->subscriptions->allowsFeatureUsage(
-                $subscription,
-                'users.multiple_login',
-                $tenant->users()->count(),
-                0,
-                1,
-            )
-        ) {
-            return $this->errorResponse(
-                'The active subscription does not include multiple user logins.',
-                Response::HTTP_FORBIDDEN,
-            );
-        }
-
         $tenancy = app(Tenancy::class);
         $previousTenant = $tenancy->tenant;
 

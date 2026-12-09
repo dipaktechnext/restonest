@@ -43,14 +43,6 @@ class TokenController extends Controller
                     'This restaurant is inactive.',
                     Response::HTTP_FORBIDDEN,
                 ),
-                TokenAuthenticationException::SUBSCRIPTION_INACTIVE => $this->errorResponse(
-                    'This restaurant does not have an active subscription.',
-                    Response::HTTP_FORBIDDEN,
-                ),
-                TokenAuthenticationException::MULTIPLE_USERS_NOT_ALLOWED => $this->errorResponse(
-                    'The active subscription does not include multiple user logins.',
-                    Response::HTTP_FORBIDDEN,
-                ),
                 default => throw $exception,
             };
         }

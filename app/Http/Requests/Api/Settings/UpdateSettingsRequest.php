@@ -34,7 +34,7 @@ class UpdateSettingsRequest extends FormRequest
             'show_business_logo' => ['sometimes', 'nullable', 'boolean'],
             'show_business_gst' => ['sometimes', 'nullable', 'boolean'],
             'show_business_hsn_code' => ['sometimes', 'nullable', 'boolean'],
-            'clp_minimum_spend' => ['sometimes', 'nullable', 'numeric', 'decimal:0,2', 'gt:0'],
+            'clp_minimum_spend' => ['sometimes', 'nullable', 'numeric', 'decimal:0,2', 'min:0'],
             'clp_reward_per_points_value' => ['sometimes', 'nullable', 'numeric', 'decimal:0,2', 'gt:0'],
             'clp_points_per_minimum_spend' => ['sometimes', 'nullable', 'integer', 'min:1'],
             'api_token' => ['sometimes', 'nullable', 'string'],

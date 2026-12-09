@@ -7,21 +7,43 @@ use App\Http\Requests\Api\Material\IndexMaterialRequest;
 use App\Http\Requests\Api\Material\StoreMaterialRequest;
 use App\Http\Requests\Api\Material\UpdateMaterialRequest;
 use App\Http\Resources\Api\Material\MaterialResource;
+use App\Jobs\ImportKitchenMaterials;
 use App\Services\Api\Material\MaterialService;
 use App\Traits\ApiResponse;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Http\Resources\Json\JsonResource;
 use Illuminate\Http\Response;
 
 class MaterialController extends Controller
 {
     use ApiResponse;
 
+    public function masterList(MaterialService $materials): JsonResponse
+    {
+        return JsonResource::collection($materials->paginatedMasterList())->response();
+    }
+
+    public function importMasterList(Request $request): JsonResponse
+    {
+        $tenantId = $request->attributes->get('tenant_id');
+
+        if (! is_string($tenantId) || $tenantId === '') {
+            return $this->errorResponse('A restaurant-scoped request is required.', Response::HTTP_FORBIDDEN);
+        }
+
+        ImportKitchenMaterials::dispatch($tenantId);
+
+        return $this->successResponse(
+            ['status' => 'queued'],
+            Response::HTTP_ACCEPTED,
+            'Kitchen materials import queued.',
+        );
+    }
+
     public function index(IndexMaterialRequest $request, MaterialService $materials): JsonResponse
     {
-        $data = MaterialResource::collection($materials->list($request->validated('search')))->resolve($request);
-
-        return $this->successResponse($data);
+        return MaterialResource::collection($materials->list($request->validated('search')))->response();
     }
 
     public function store(StoreMaterialRequest $request, MaterialService $materials): JsonResponse

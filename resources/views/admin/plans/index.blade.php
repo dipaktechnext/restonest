@@ -22,7 +22,9 @@
         outline: 3px solid rgb(38 117 29 / 25%);
         outline-offset: 2px;
     }
-
+      .admin-plan-table tr td {
+          font-size: 14px;
+      }
     .admin-data-panel,
     .admin-plan-section {
         border: 1px solid var(--admin-border);
@@ -39,7 +41,7 @@
         background: linear-gradient(120deg, #fff 30%, #f0f7ee);
     }
 
-    .admin-page-heading h1 { letter-spacing: -0.03em; }
+    .admin-page-heading h1 { letter-spacing: -0.03em; font-size: 22px; }
     .admin-page-heading .btn { border-radius: 0.65rem; font-weight: 600; }
 
     .admin-section-heading {
@@ -335,7 +337,7 @@
     $modalClose = '<svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="m3 3 10 10M13 3 3 13"/></svg>';
 @endphp
 <div class="admin-data-page" data-has-errors="{{ $errors->any() ? '1' : '0' }}">
-    <main class="container-fluid px-3 px-md-4 py-4 py-lg-5">
+    <main class="container-fluid px-3 px-md-4 py-4">
         <div class="admin-page-heading d-flex flex-wrap align-items-center justify-content-between gap-3 mb-4">
             <div>
                 <h1 class="h3 fw-semibold mb-1">Plans &amp; features</h1>
@@ -370,7 +372,7 @@
             <div class="admin-section-heading">
                 <div>
                     <h2 class="h5 fw-semibold mb-1">Plan catalog</h2>
-                    <p class="small admin-data-muted mb-0">Use “Edit pricing &amp; access” to update a plan. Feature and limit changes apply to its current subscribers immediately.</p>
+                    <p class="small admin-data-muted mb-0">Update plans and apply changes instantly to existing subscribers.</p>
                 </div>
                 <span class="admin-count-chip">{{ number_format($plans->count()) }} configured</span>
             </div>
@@ -391,7 +393,7 @@
                                 <span class="admin-state-chip {{ $plan->is_selectable ? 'admin-state-chip-active' : 'admin-state-chip-inactive' }}">
                                     {{ $plan->is_selectable ? 'Available to assign' : 'Not available to assign' }}
                                 </span>
-                                <button type="button" class="btn btn-sm btn-outline-success ms-1" data-modal-open="edit-plan-{{ $plan->id }}">Edit pricing &amp; access</button>
+                                <button type="button" class="btn btn-sm btn-success ms-1" data-modal-open="edit-plan-{{ $plan->id }}">Edit pricing &amp; access</button>
                             </div>
                         </div>
 
@@ -637,7 +639,7 @@
             <div class="admin-data-panel-heading d-flex flex-wrap align-items-center justify-content-between gap-2">
                 <div>
                     <h2 id="feature-catalog-heading" class="h5 fw-bold mb-1">Feature catalog</h2>
-                    <p class="small admin-data-muted mb-0">Each feature is either on/off or has a numeric limit. A new code still needs a matching application check before it can restrict access.</p>
+                    <p class="small admin-data-muted mb-0">Features use on/off toggles or numeric limits. New codes require an application check to enforce access.</p>
                 </div>
                 <button type="button" class="btn btn-success btn-sm px-3" data-modal-open="add-feature-modal">Add feature</button>
             </div>
@@ -682,11 +684,33 @@
                                 </td>
                                 <td><div class="admin-feature-description">{{ $feature->description ?: 'No description provided.' }}</div></td>
                                 <td class="text-end">
-                                    <button type="button" class="btn btn-sm btn-outline-success" data-modal-open="edit-feature-{{ $feature->id }}">Edit</button>
+                                    <button type="button" class="btn btn-sm btn-outline-success" data-modal-open="edit-feature-{{ $feature->id }}">
+                                        
+                                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none"
+                                         stroke="currentColor" stroke-width="1.8"
+                                         stroke-linecap="round" stroke-linejoin="round"
+                                         aria-hidden="true">
+                                        <path d="M12 20h9"/>
+                                        <path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L8 18l-4 1 1-4Z"/>
+                                    </svg>
+                                    </button>
+                                    
                                     <form method="POST" action="{{ route('admin.features.destroy', $feature->id) }}" class="d-inline" onsubmit="return confirm('Permanently delete this feature? Its plan access settings and tenant overrides will also be removed. This cannot be undone.');">
                                         @csrf
                                         @method('DELETE')
-                                        <button class="btn btn-sm btn-outline-danger" type="submit">Delete</button>
+                                        <button class="btn btn-sm btn-outline-danger" type="submit">
+                                            
+                                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none"
+                                         stroke="currentColor" stroke-width="1.8"
+                                         stroke-linecap="round" stroke-linejoin="round"
+                                         aria-hidden="true">
+                                        <path d="M3 6h18"/>
+                                        <path d="M8 6V4h8v2"/>
+                                        <path d="m19 6-1 14H6L5 6"/>
+                                        <path d="M10 11v5M14 11v5"/>
+                                    </svg>
+                                    </button>
+                                    
                                     </form>
 
                                     <dialog class="admin-modal admin-modal-sm text-start" id="edit-feature-{{ $feature->id }}" aria-labelledby="edit-feature-{{ $feature->id }}-title">

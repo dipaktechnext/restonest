@@ -74,7 +74,7 @@ class MaterialTransactionService
     }
 
     /**
-     * @param  array{transaction_type: string, transaction_mode?: string, quantity: int|float|string, transaction_date?: string, note?: string|null}  $attributes
+     * @param  array{transaction_type: string, transaction_mode?: string, quantity: int|float|string, amount?: int|float|string, transaction_date?: string, note?: string|null}  $attributes
      */
     public function create(string $materialId, array $attributes): ?MaterialTransaction
     {
@@ -109,6 +109,7 @@ class MaterialTransactionService
                 'item_name' => $material->item_name,
                 'unit_type' => $material->unit_type,
                 'quantity' => $quantity,
+                'amount' => $attributes['amount'] ?? 0,
                 'transaction_date' => $attributes['transaction_date'] ?? now()->toDateString(),
                 'note' => $attributes['note'] ?? null,
             ]);

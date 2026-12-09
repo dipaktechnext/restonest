@@ -40,6 +40,7 @@ class MaterialTransaction extends Model
         'item_name',
         'unit_type',
         'quantity',
+        'amount',
         'transaction_date',
         'note',
     ];
@@ -48,6 +49,7 @@ class MaterialTransaction extends Model
     {
         return [
             'quantity' => 'decimal:3',
+            'amount' => 'decimal:2',
             'transaction_date' => 'date:Y-m-d',
         ];
     }

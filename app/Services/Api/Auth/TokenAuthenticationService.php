@@ -4,14 +4,11 @@ namespace App\Services\Api\Auth;
 
 use App\Models\Tenant;
 use App\Models\User;
-use App\Services\Subscription\SubscriptionService;
 use Illuminate\Support\Facades\Hash;
 use Laravel\Sanctum\PersonalAccessToken;
 
 class TokenAuthenticationService
 {
-    public function __construct(private SubscriptionService $subscriptions) {}
-
     public function issue(string $email, string $password): TokenAuthenticationResult
     {
         $user = User::query()->where('email', $email)->first();
@@ -21,25 +18,6 @@ class TokenAuthenticationService
         }
 
         $tenant = $this->resolveTenant($user);
-
-        $subscription = $this->subscriptions->activeSubscriptionFor((string) $tenant->getTenantKey());
-
-        if (! $subscription) {
-            throw new TokenAuthenticationException(TokenAuthenticationException::SUBSCRIPTION_INACTIVE);
-        }
-
-        if (
-            (string) $user->tenant_id !== (string) $tenant->getTenantKey()
-            && ! $this->subscriptions->allowsFeatureUsage(
-                $subscription,
-                'users.multiple_login',
-                $tenant->users()->count(),
-                0,
-                1,
-            )
-        ) {
-            throw new TokenAuthenticationException(TokenAuthenticationException::MULTIPLE_USERS_NOT_ALLOWED);
-        }
 
         $user->tokens()->delete();
         $accessToken = $user->createToken('api-token', [

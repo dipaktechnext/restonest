@@ -85,6 +85,7 @@ class RestaurantService
                 'email' => $attributes['owner_email'],
                 'password' => $attributes['owner_password'],
                 'tenant_id' => $tenant->id,
+                'user_type' => 'main_account',
             ]);
 
             $tenant->users()->attach($owner);
@@ -97,6 +98,7 @@ class RestaurantService
                     'email_verified_at' => $owner->email_verified_at,
                     'password' => $owner->password,
                     'remember_token' => $owner->remember_token,
+                    'user_type' => 'main_account',
                     'created_at' => $owner->created_at,
                     'updated_at' => $owner->updated_at,
                 ]);

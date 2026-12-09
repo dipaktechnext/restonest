@@ -38,7 +38,7 @@
         background: linear-gradient(120deg, #fff 30%, #f0f7ee);
     }
 
-    .admin-page-heading h1 { letter-spacing: -0.03em; }
+    .admin-page-heading h1 { letter-spacing: -0.03em; font-size: 22px; }
     .admin-page-heading .btn { border-radius: 0.65rem; font-weight: 600; }
 
     .admin-attention-link {
@@ -211,13 +211,15 @@
     .admin-toolbar-actions { margin-left: auto; display: flex; gap: 1rem; }
 
     .admin-link-button {
-        padding: 0;
-        border: 0;
-        background: none;
-        color: var(--admin-green);
-        font-size: 0.82rem;
-        font-weight: 600;
-        cursor: pointer;
+       background: #eaf7e6;
+    color: #278a0e;
+    padding: 5px 12px;
+    border-radius: 25px;
+    font-size: 14px;
+    font-weight: 600;
+    text-decoration: none;
+    transition: all .2s ease;
+    border: 1px solid #45af2b;
     }
 
     .admin-link-button:hover { text-decoration: underline; }
@@ -401,6 +403,64 @@
     @media (prefers-reduced-motion: reduce) {
         .admin-subscription-chevron, .admin-chip, .admin-subscription-summary, .admin-unassigned-row { transition: none; }
     }
+    
+    
+.admin-subscription-stat-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+}
+
+.admin-subscription-stat-icon {
+    width: 42px;
+    height: 42px;
+    min-width: 42px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 11px;
+    transition: transform .25s ease;
+}
+
+.admin-subscription-stat-icon svg {
+    width: 21px;
+    height: 21px;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.8;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+}
+
+
+/* Assignments - Green */
+.stat-icon-green {
+    background: #e8f7e5;
+    color: #278a0e;
+}
+
+/* Active today - Blue */
+.stat-icon-blue {
+    background: #e8f1ff;
+    color: #3478d4;
+}
+
+/* Feature overrides - Purple */
+.stat-icon-purple {
+    background: #f2eaff;
+    color: #8854c7;
+}
+
+/* Without a plan - Orange */
+.stat-icon-orange {
+    background: #fff0df;
+    color: #e38a25;
+}
+
+@media (max-width: 575.98px) {
+    .admin-subscription-stat-icon {
+        width: 35px
 </style>
 @endsection
 
@@ -410,7 +470,7 @@
     $unassignedCount = $unassigned_restaurants->count();
 @endphp
 <div class="admin-data-page">
-    <main class="container-fluid px-3 px-md-4 py-4 py-lg-5">
+    <main class="container-fluid px-3 px-md-4 py-4">
         <div class="admin-page-heading d-flex flex-wrap align-items-center justify-content-between gap-3 mb-4">
             <div>
                 <h1 class="h3 fw-semibold mb-1">Subscriptions</h1>
@@ -426,37 +486,74 @@
             </a>
         </div>
 
-        <section class="row g-3 mb-4" aria-label="Subscription totals">
-            <div class="col-6 col-lg-3">
-                <div class="admin-subscription-stat">
-                    <div class="admin-subscription-stat-label">Assignments</div>
-                    <div class="admin-subscription-stat-value">{{ number_format($stats['total']) }}</div>
-                    <div class="admin-subscription-stat-note">Subscriptions recorded</div>
-                </div>
+       
+<section class="row g-3 mb-4" aria-label="Subscription totals">
+    <div class="col-6 col-lg-3">
+        <div class="admin-subscription-stat">
+            <div class="admin-subscription-stat-top">
+                <div class="admin-subscription-stat-label">Assignments</div>
+                <span class="admin-subscription-stat-icon stat-icon-green">
+                    <svg viewBox="0 0 24 24">
+                        <rect x="3" y="4" width="18" height="16" rx="2"></rect>
+                        <path d="M7 8h10M7 12h6M7 16h4"></path>
+                    </svg>
+                </span>
             </div>
-            <div class="col-6 col-lg-3">
-                <div class="admin-subscription-stat">
-                    <div class="admin-subscription-stat-label">Active today</div>
-                    <div class="admin-subscription-stat-value">{{ number_format($stats['active']) }}</div>
-                    <div class="admin-meter" role="img" aria-label="{{ $activePercent }}% of assignments are active"><span style="width: {{ $activePercent }}%"></span></div>
-                    <div class="admin-subscription-stat-note">{{ $activePercent }}% of all assignments</div>
-                </div>
+            <div class="admin-subscription-stat-value">{{ number_format($stats['total']) }}</div>
+            <div class="admin-subscription-stat-note">Subscriptions recorded</div>
+        </div>
+    </div>
+
+    <div class="col-6 col-lg-3">
+        <div class="admin-subscription-stat">
+            <div class="admin-subscription-stat-top">
+                <div class="admin-subscription-stat-label">Active today</div>
+                <span class="admin-subscription-stat-icon stat-icon-blue">
+                    <svg viewBox="0 0 24 24">
+                        <circle cx="12" cy="12" r="9"></circle>
+                        <path d="m8 12 2.5 2.5L16 9"></path>
+                    </svg>
+                </span>
             </div>
-            <div class="col-6 col-lg-3">
-                <div class="admin-subscription-stat">
-                    <div class="admin-subscription-stat-label">Feature overrides</div>
-                    <div class="admin-subscription-stat-value">{{ number_format($stats['overrides']) }}</div>
-                    <div class="admin-subscription-stat-note">Temporary or custom access rules</div>
-                </div>
+            <div class="admin-subscription-stat-value">{{ number_format($stats['active']) }}</div>
+            <div class="admin-meter" role="img" aria-label="{{ $activePercent }}% of assignments are active"><span style="width: {{ $activePercent }}%"></span></div>
+            <div class="admin-subscription-stat-note">{{ $activePercent }}% of all assignments</div>
+        </div>
+    </div>
+
+    <div class="col-6 col-lg-3">
+        <div class="admin-subscription-stat">
+            <div class="admin-subscription-stat-top">
+                <div class="admin-subscription-stat-label">Feature overrides</div>
+                <span class="admin-subscription-stat-icon stat-icon-purple">
+                    <svg viewBox="0 0 24 24">
+                        <path d="M12 3 14 9l6 3-6 3-2 6-2-6-6-3 6-3 2-6Z"></path>
+                        <path d="M19 3v4M17 5h4M5 17v4M3 19h4"></path>
+                    </svg>
+                </span>
             </div>
-            <div class="col-6 col-lg-3">
-                <div class="admin-subscription-stat {{ $unassignedCount > 0 ? 'admin-subscription-stat-warn' : '' }}">
-                    <div class="admin-subscription-stat-label">Without a plan</div>
-                    <div class="admin-subscription-stat-value">{{ number_format($unassignedCount) }}</div>
-                    <div class="admin-subscription-stat-note">{{ $unassignedCount > 0 ? 'Restaurants need an assignment' : 'Every restaurant is covered' }}</div>
-                </div>
+            <div class="admin-subscription-stat-value">{{ number_format($stats['overrides']) }}</div>
+            <div class="admin-subscription-stat-note">Temporary or custom access rules</div>
+        </div>
+    </div>
+
+    <div class="col-6 col-lg-3">
+        <div class="admin-subscription-stat {{ $unassignedCount > 0 ? 'admin-subscription-stat-warn' : '' }}">
+            <div class="admin-subscription-stat-top">
+                <div class="admin-subscription-stat-label">Without a plan</div>
+                <span class="admin-subscription-stat-icon stat-icon-orange">
+                    <svg viewBox="0 0 24 24">
+                        <path d="M3 7h7l2 2h9v10a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7Z"></path>
+                        <path d="M12 12v4M12 18h.01"></path>
+                    </svg>
+                </span>
             </div>
-        </section>
+            <div class="admin-subscription-stat-value">{{ number_format($unassignedCount) }}</div>
+            <div class="admin-subscription-stat-note">{{ $unassignedCount > 0 ? 'Restaurants need an assignment' : 'Every restaurant is covered' }}</div>
+        </div>
+    </div>
+</section>
+
 
         <section class="mb-5" aria-labelledby="subscription-list-heading">
             <div class="admin-section-heading">
@@ -621,10 +718,10 @@
                                                             From {{ \Illuminate\Support\Carbon::parse($override->starts_at)->format('M j, Y') }}
                                                         @endif
                                                         @if ($override->ends_at)
-                                                            · Until {{ \Illuminate\Support\Carbon::parse($override->ends_at)->format('M j, Y') }}
+                                                            | Until {{ \Illuminate\Support\Carbon::parse($override->ends_at)->format('M j, Y') }}
                                                         @endif
                                                         @if ($override->granted_by_name)
-                                                            · by {{ $override->granted_by_name }}
+                                                            | by {{ $override->granted_by_name }}
                                                         @endif
                                                     </div>
                                                 @endif

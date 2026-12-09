@@ -9,15 +9,12 @@ use App\Models\MenuAddon;
 use App\Models\MenuVariant;
 use App\Models\RestaurantTable;
 use App\Models\Waiter;
-use App\Services\Subscription\SubscriptionService;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 
 class CartService
 {
-    public function __construct(private SubscriptionService $subscriptions) {}
-
     public function getForTable(int $tableId): ?Cart
     {
         return Cart::activeForTable($tableId);
@@ -25,8 +22,6 @@ class CartService
 
     public function storeForTable(int $tableId, array $data): Cart
     {
-        $this->ensureTaxFeature($data['tax_percent'] ?? 0);
-
         $table = RestaurantTable::findOrFail($tableId);
 
         $customerId = $data['customer_id'] ?? null;
@@ -185,8 +180,6 @@ class CartService
 
     public function setTax(int $tableId, array $data): Cart
     {
-        $this->ensureTaxFeature($data['tax_percent']);
-
         $cart = Cart::activeForTable($tableId);
         if (! $cart) {
             throw ValidationException::withMessages(['cart' => 'No active cart for this table']);
@@ -297,19 +290,5 @@ class CartService
         //     'requested' => $addonIds,
         //     'inserted'  => $addons->pluck('id')->toArray(),
         // ]);
-    }
-
-    private function ensureTaxFeature(int|float|string $taxPercent): void
-    {
-        if ((float) $taxPercent <= 0) {
-            return;
-        }
-
-        $tenantId = tenant()?->getTenantKey();
-        if (! $tenantId || ! $this->subscriptions->tenantHasFeature((string) $tenantId, 'tax.vat_management')) {
-            throw ValidationException::withMessages([
-                'tax_percent' => 'The active subscription does not include VAT and tax management.',
-            ]);
-        }
     }
 }

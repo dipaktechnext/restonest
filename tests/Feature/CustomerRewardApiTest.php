@@ -159,6 +159,33 @@ it('keeps customer points and records each calculate request using proportional 
     }
 });
 
+it('allows zero clp minimum spend when creating and updating settings', function () {
+    $context = createCustomerRewardTenantContext();
+    $tenant = $context['tenant'];
+
+    try {
+        $createdSettings = $this->withToken($context['token'])
+            ->postJson('/api/settings', [
+                'business_name' => 'Zero Spend Restaurant',
+                'business_email' => 'zero-spend@example.test',
+                'clp_minimum_spend' => '0.00',
+            ])
+            ->assertCreated()
+            ->assertJsonPath('data.clp_minimum_spend', '0.00');
+
+        $settingsId = $createdSettings->json('data.id');
+
+        $this->withToken($context['token'])
+            ->putJson('/api/settings/'.$settingsId, [
+                'clp_minimum_spend' => '0.00',
+            ])
+            ->assertOk()
+            ->assertJsonPath('data.clp_minimum_spend', '0.00');
+    } finally {
+        $tenant->delete();
+    }
+});
+
 it('rejects reward operations when any loyalty setting is zero', function () {
     $context = createCustomerRewardTenantContext();
     $tenant = $context['tenant'];

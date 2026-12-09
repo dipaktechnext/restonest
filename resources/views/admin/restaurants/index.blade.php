@@ -269,7 +269,7 @@
                                     @if ($subscription)
                                         <div class="fw-semibold">{{ $subscription->plan_name_snapshot }}</div>
                                         <div class="small restaurants-muted text-capitalize">
-                                            {{ $subscription->billing_cycle_snapshot }} 路 {{ $subscription->status }}
+                                            {{ $subscription->billing_cycle_snapshot }} | {{ $subscription->status }}
                                         </div>
                                     @else
                                         <span class="restaurants-muted">Not assigned</span>

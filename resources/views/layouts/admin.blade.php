@@ -1,5 +1,6 @@
 <!DOCTYPE html>
 <html lang="{{ str_replace('_', '-', app()->getLocale()) }}">
+
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -13,6 +14,15 @@
                 --admin-sidebar-width: 13.5rem;
                 min-height: 100vh;
                 background: #f5f6f4;
+            }
+
+            .btn-success {
+                font-size: 15px;
+                font-weight: 500;
+                display: flex;
+                align-items: center;
+                gap: 5px;
+                border-radius: 8px;
             }
 
             .admin-sidebar {
@@ -37,10 +47,10 @@
             }
 
             .admin-sidebar-brand img {
-                   display: block;
-                   width: auto;
-                   max-width: 10rem;
-                   height: auto;
+                display: block;
+                width: auto;
+                max-width: 10rem;
+                height: auto;
             }
 
             .admin-sidebar-label {
@@ -123,21 +133,21 @@
             }
 
             .admin-sidebar-logout {
-    width: 100%;
-    margin-top: 0.85rem;
-    padding: 0.58rem 0.75rem;
-    border: none;
-    border-radius: 0.35rem;
-    background: #d61f1f;
-    color: #ffffff;
-    font-size: 0.82rem;
-    font-weight: 700;
-    display: flex;
-    align-items: center;
-    gap: 0.65rem;
-    text-decoration: none;
-    transition: background-color 120ms ease, color 120ms ease;
-    justify-content: center;
+                width: 100%;
+                margin-top: 0.85rem;
+                padding: 0.58rem 0.75rem;
+                border: none;
+                border-radius: 0.35rem;
+                background: #d61f1f;
+                color: #ffffff;
+                font-size: 0.82rem;
+                font-weight: 700;
+                display: flex;
+                align-items: center;
+                gap: 0.65rem;
+                text-decoration: none;
+                transition: background-color 120ms ease, color 120ms ease;
+                justify-content: center;
             }
 
             .admin-sidebar-logout:hover,
@@ -290,6 +300,7 @@
             }
 
             @media (prefers-reduced-motion: reduce) {
+
                 .admin-nav-link,
                 .admin-sidebar {
                     transition: none;
@@ -298,6 +309,7 @@
         </style>
     @endif
 </head>
+
 <body class="min-vh-100">
     @if (request()->routeIs('admin.*'))
         <div class="admin-workspace" data-admin-workspace>
@@ -305,8 +317,11 @@
             @include('admin.partials.sidebar')
             <div class="admin-main">
                 <header class="admin-topbar">
-                    <button type="button" class="admin-mobile-nav-toggle" data-admin-sidebar-toggle aria-label="Toggle navigation" aria-controls="admin-sidebar" aria-expanded="false">
-                        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"></path></svg>
+                    <button type="button" class="admin-mobile-nav-toggle" data-admin-sidebar-toggle
+                        aria-label="Toggle navigation" aria-controls="admin-sidebar" aria-expanded="false">
+                        <svg viewBox="0 0 24 24" aria-hidden="true">
+                            <path d="M4 6h16M4 12h16M4 18h16"></path>
+                        </svg>
                     </button>
                     <div class="admin-profile" role="group" aria-label="Signed-in user profile">
                         <div class="admin-profile-details">
@@ -314,7 +329,10 @@
                             <div class="admin-profile-email">{{ auth()->user()->email }}</div>
                         </div>
                         <span class="admin-profile-mark" aria-hidden="true">
-                            <svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="3.2"></circle><path d="M5.5 20a6.5 6.5 0 0 1 13 0"></path></svg>
+                            <svg viewBox="0 0 24 24">
+                                <circle cx="12" cy="8" r="3.2"></circle>
+                                <path d="M5.5 20a6.5 6.5 0 0 1 13 0"></path>
+                            </svg>
                         </span>
                     </div>
                 </header>
@@ -423,13 +441,13 @@
             }
 
             const link = event.target.closest('a[data-ajax-page]');
-            if (!(link instanceof HTMLAnchorElement)
-                || event.button !== 0
-                || event.metaKey
-                || event.ctrlKey
-                || event.shiftKey
-                || event.altKey
-                || (link.target && link.target !== '_self')) {
+            if (!(link instanceof HTMLAnchorElement) ||
+                event.button !== 0 ||
+                event.metaKey ||
+                event.ctrlKey ||
+                event.shiftKey ||
+                event.altKey ||
+                (link.target && link.target !== '_self')) {
                 return;
             }
 
@@ -478,8 +496,8 @@
             }
 
             if (
-                event.target.closest('[data-admin-sidebar-backdrop]')
-                || event.target.closest('#admin-sidebar a')
+                event.target.closest('[data-admin-sidebar-backdrop]') ||
+                event.target.closest('#admin-sidebar a')
             ) {
                 workspace?.classList.remove('is-sidebar-open');
                 document.querySelector('[data-admin-sidebar-toggle]')?.setAttribute('aria-expanded', 'false');
@@ -510,4 +528,5 @@
         });
     </script>
 </body>
+
 </html>

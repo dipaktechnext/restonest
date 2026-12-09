@@ -19,6 +19,37 @@
         color: var(--restonest-ink);
     }
 
+details.small > summary {
+    cursor: pointer;
+    list-style: none;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+}
+
+details.small > summary::-webkit-details-marker {
+    display: none;
+}
+
+details.small > summary::after {
+    content: "+";
+    font-size: 18px;
+    font-weight: 600;
+    color: #278a0e;
+    margin-left: 10px;
+}
+
+details.small[open] > summary::after {
+    content: "−";
+}
+summary.down-det {
+    background: #f0f6ee;
+    padding: 5px 14px;
+    border-left: 2px solid #27841d;
+    font-weight: 500;
+    color: #27841d;
+}
+
     .restaurants-muted {
         color: var(--restonest-muted);
     }
@@ -42,10 +73,12 @@
     .subscription-option {
         height: 100%;
         border: 1px solid var(--restonest-line);
-        border-radius: 0.5rem;
+        border-radius: 12px;
         background: #fff;
     }
-
+ul li {
+    color: #555;
+}
     .subscription-option:has(input:checked) {
         border-color: var(--restonest-green);
         box-shadow: 0 0 0 0.15rem rgb(35 138 22 / 12%);
@@ -142,7 +175,7 @@
                                                             <span class="small fw-normal">/ {{ $price->billing_cycle === 'monthly' ? 'month' : 'year' }}</span>
                                                         </div>
                                                         <details class="small mt-2">
-                                                            <summary class="text-success">Included features ({{ count($price->features) }})</summary>
+                                                            <summary class="down-det">Included features ({{ count($price->features) }})</summary>
                                                             <ul class="mt-2 mb-0 ps-3">
                                                                 @foreach ($price->features as $feature)
                                                                     <li>{{ $feature }}</li>

@@ -22,6 +22,7 @@ class MaterialTransactionResource extends JsonResource
             'item_name' => $this->item_name,
             'unit_type' => $this->unit_type,
             'quantity' => (float) $this->quantity,
+            'amount' => (float) $this->amount,
             'transaction_date' => $this->transaction_date->format('Y-m-d'),
             'note' => $this->note,
             'created_at' => $this->created_at,
