@@ -35,6 +35,9 @@ class SettingsResource extends JsonResource
             'clp_points_per_minimum_spend' => $this->clp_points_per_minimum_spend,
             'api_token' => $this->api_token,
             'bearer_token' => $this->bearer_token,
+            'metrial_manage_type' => $this->metrial_manage_type,
+            'ebill_sent_whatsapp' => $this->ebill_sent_whatsapp,
+            'whatsapp_connect_access' => $this->whatsapp_connect_access,
         ];
     }
 }

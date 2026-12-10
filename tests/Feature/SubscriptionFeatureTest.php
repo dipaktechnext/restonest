@@ -1,5 +1,6 @@
 <?php
 
+use App\Models\RestaurantTable;
 use App\Models\Settings;
 use App\Models\Tenant;
 use App\Models\User;
@@ -9,7 +10,7 @@ use Illuminate\Support\Facades\DB;
 
 uses(RefreshDatabase::class);
 
-it('denies restaurant login and existing tokens when the subscription is missing', function () {
+it('allows restaurant login and existing tokens when the subscription is missing', function () {
     $tenant = Tenant::create(['name' => 'Unsubscribed Restaurant']);
 
     try {
@@ -20,22 +21,20 @@ it('denies restaurant login and existing tokens when the subscription is missing
         $tenant->users()->attach($user);
         $token = $user->createToken('POS tablet', ['*', 'tenant:'.$tenant->id])->plainTextToken;
 
+        $this->withToken($token)
+            ->getJson('/api/restaurant')
+            ->assertOk();
+
         $this->postJson('/api/login', [
             'email' => $user->email,
             'password' => 'correct-password',
-        ])->assertForbidden()
-            ->assertJsonPath('message', 'This restaurant does not have an active subscription.');
-
-        $this->withToken($token)
-            ->getJson('/api/restaurant')
-            ->assertForbidden()
-            ->assertJsonPath('message', 'This restaurant does not have an active subscription.');
+        ])->assertCreated();
     } finally {
         $tenant->delete();
     }
 });
 
-it('returns active package entitlements and forbids unavailable WhatsApp billing', function () {
+it('returns active package entitlements and permits tax settings', function () {
     $priceId = subscriptionPriceId('economy', 'monthly');
     $tenant = Tenant::create(['name' => 'Economy Restaurant']);
 
@@ -56,18 +55,22 @@ it('returns active package entitlements and forbids unavailable WhatsApp billing
             ->and($subscription['features']['billing.whatsapp'])->toBeFalse();
 
         $this->withToken($token)
-            ->postJson('/api/whatsapp-billing/test', [])
-            ->assertForbidden()
-            ->assertJsonPath('errors.feature.0', 'billing.whatsapp');
-
-        $this->withToken($token)
             ->getJson('/api/categories')
             ->assertOk();
 
+        $tableId = $tenant->run(fn (): int => (int) RestaurantTable::query()->create([
+            'table_number' => 'T-01',
+            'name' => 'Table 01',
+            'seating_capacity' => 4,
+        ])->getKey());
+
         $this->withToken($token)
-            ->putJson('/api/cart/1/tax', ['tax_percent' => 5])
-            ->assertUnprocessable()
-            ->assertJsonValidationErrors('tax_percent');
+            ->postJson('/api/cart/'.$tableId, ['tax_percent' => 5])
+            ->assertOk();
+
+        $this->withToken($token)
+            ->putJson('/api/cart/'.$tableId.'/tax', ['tax_percent' => 8])
+            ->assertOk();
 
         $settingsId = $tenant->run(fn (): int => (int) Settings::query()->create([
             'business_name' => 'Economy Restaurant',
@@ -76,14 +79,13 @@ it('returns active package entitlements and forbids unavailable WhatsApp billing
 
         $this->withToken($token)
             ->putJson('/api/settings/'.$settingsId, ['business_gst' => 'GSTIN-123'])
-            ->assertUnprocessable()
-            ->assertJsonValidationErrors('business_gst');
+            ->assertOk();
     } finally {
         $tenant->delete();
     }
 });
 
-it('limits economy restaurants to one dining table and captain', function () {
+it('allows additional dining tables and captains regardless of plan limits', function () {
     $priceId = subscriptionPriceId('economy', 'monthly');
     $tenant = Tenant::create(['name' => 'Single Table Restaurant']);
 
@@ -107,8 +109,7 @@ it('limits economy restaurants to one dining table and captain', function () {
                 'name' => 'Table 02',
                 'seating_capacity' => 4,
             ])
-            ->assertUnprocessable()
-            ->assertJsonValidationErrors('table_number');
+            ->assertCreated();
 
         $this->withToken($token)
             ->postJson('/api/waiter', [
@@ -122,14 +123,13 @@ it('limits economy restaurants to one dining table and captain', function () {
                 'name' => 'Second Captain',
                 'phone' => '5550001002',
             ])
-            ->assertUnprocessable()
-            ->assertJsonValidationErrors('name');
+            ->assertCreated();
     } finally {
         $tenant->delete();
     }
 });
 
-it('blocks new and existing API tokens after a subscription expires', function () {
+it('allows new and existing API tokens after a subscription expires', function () {
     $priceId = subscriptionPriceId('economy', 'yearly');
     $tenant = Tenant::create(['name' => 'Expired Restaurant']);
 
@@ -147,22 +147,20 @@ it('blocks new and existing API tokens after a subscription expires', function (
             ->where('tenant_id', $tenant->id)
             ->update(['ends_at' => now()->subSecond()]);
 
+        $this->withToken($token)
+            ->getJson('/api/restaurant')
+            ->assertOk();
+
         $this->postJson('/api/login', [
             'email' => $user->email,
             'password' => 'correct-password',
-        ])->assertForbidden()
-            ->assertJsonPath('message', 'This restaurant does not have an active subscription.');
-
-        $this->withToken($token)
-            ->getJson('/api/restaurant')
-            ->assertForbidden()
-            ->assertJsonPath('message', 'This restaurant does not have an active subscription.');
+        ])->assertCreated();
     } finally {
         $tenant->delete();
     }
 });
 
-it('denies additional users on a plan without multiple user login', function () {
+it('allows additional users on a plan without multiple user login', function () {
     $priceId = subscriptionPriceId('economy', 'monthly');
     $tenant = Tenant::create(['name' => 'Single User Restaurant']);
 
@@ -175,22 +173,20 @@ it('denies additional users on a plan without multiple user login', function () 
             ->createToken('POS tablet', ['*', 'tenant:'.$tenant->id])
             ->plainTextToken;
 
+        $this->withToken($additionalUserToken)
+            ->getJson('/api/restaurant')
+            ->assertOk();
+
         $this->postJson('/api/login', [
             'email' => $additionalUser->email,
             'password' => 'password',
-        ])->assertForbidden()
-            ->assertJsonPath('message', 'The active subscription does not include multiple user logins.');
-
-        $this->withToken($additionalUserToken)
-            ->getJson('/api/restaurant')
-            ->assertForbidden()
-            ->assertJsonPath('message', 'The active subscription does not include multiple user logins.');
+        ])->assertCreated();
     } finally {
         $tenant->delete();
     }
 });
 
-it('enforces configured numeric table and captain limits', function () {
+it('does not apply configured numeric table and captain limits', function () {
     $priceId = subscriptionPriceId('economy', 'monthly');
     $database = DB::connection(config('tenancy.database.central_connection'));
 
@@ -226,8 +222,7 @@ it('enforces configured numeric table and captain limits', function () {
                 'name' => 'Table 03',
                 'seating_capacity' => 4,
             ])
-            ->assertUnprocessable()
-            ->assertJsonValidationErrors('table_number');
+            ->assertCreated();
 
         foreach (['Captain One', 'Captain Two'] as $index => $name) {
             $this->withToken($token)
@@ -243,14 +238,13 @@ it('enforces configured numeric table and captain limits', function () {
                 'name' => 'Captain Three',
                 'phone' => '5550002003',
             ])
-            ->assertUnprocessable()
-            ->assertJsonValidationErrors('name');
+            ->assertCreated();
     } finally {
         $tenant->delete();
     }
 });
 
-it('enforces configured numeric linked-user limits for login and existing tokens', function () {
+it('does not apply configured numeric linked-user limits for login and existing tokens', function () {
     $priceId = subscriptionPriceId('economy', 'monthly');
     $database = DB::connection(config('tenancy.database.central_connection'));
     $featureId = (int) $database->table('subscription_features')
@@ -277,23 +271,20 @@ it('enforces configured numeric linked-user limits for login and existing tokens
 
         $thirdUser = User::factory()->create();
         $tenant->users()->attach($thirdUser);
-        $thirdUserToken = $thirdUser->createToken('POS tablet', ['*', 'tenant:'.$tenant->id])->plainTextToken;
-
         $this->postJson('/api/login', [
             'email' => $thirdUser->email,
             'password' => 'password',
-        ])->assertForbidden()
-            ->assertJsonPath('message', 'The active subscription does not include multiple user logins.');
+        ])->assertCreated();
+
+        $thirdUserToken = $thirdUser->createToken('POS tablet', ['*', 'tenant:'.$tenant->id])->plainTextToken;
 
         $this->withToken($thirdUserToken)
             ->getJson('/api/restaurant')
-            ->assertForbidden()
-            ->assertJsonPath('message', 'The active subscription does not include multiple user logins.');
+            ->assertOk();
 
         $this->withToken($secondUserToken)
             ->getJson('/api/restaurant')
-            ->assertForbidden()
-            ->assertJsonPath('message', 'The active subscription does not include multiple user logins.');
+            ->assertOk();
     } finally {
         $tenant->delete();
     }

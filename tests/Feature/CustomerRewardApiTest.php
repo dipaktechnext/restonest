@@ -159,6 +159,77 @@ it('keeps customer points and records each calculate request using proportional 
     }
 });
 
+it('allows zero clp minimum spend when creating and updating settings', function () {
+    $context = createCustomerRewardTenantContext();
+    $tenant = $context['tenant'];
+
+    try {
+        $createdSettings = $this->withToken($context['token'])
+            ->postJson('/api/settings', [
+                'business_name' => 'Zero Spend Restaurant',
+                'business_email' => 'zero-spend@example.test',
+                'clp_minimum_spend' => '0.00',
+            ])
+            ->assertCreated()
+            ->assertJsonPath('data.clp_minimum_spend', '0.00');
+
+        $settingsId = $createdSettings->json('data.id');
+        $tenant->run(fn () => expect(
+            Settings::query()->whereKey($settingsId)->value('metrial_manage_type'),
+        )->toBe('manual'));
+
+        $this->withToken($context['token'])
+            ->putJson('/api/settings/'.$settingsId, [
+                'clp_minimum_spend' => '0.00',
+            ])
+            ->assertOk()
+            ->assertJsonPath('data.clp_minimum_spend', '0.00');
+    } finally {
+        $tenant->delete();
+    }
+});
+
+it('rejects automatic material management until the service is available', function () {
+    $context = createCustomerRewardTenantContext();
+    $tenant = $context['tenant'];
+
+    try {
+        $settingsId = $tenant->run(fn (): int => (int) Settings::query()->create([
+            'business_name' => 'Material Management Restaurant',
+            'business_email' => 'material-management@example.test',
+        ])->getKey());
+
+        $this->withToken($context['token'])
+            ->postJson('/api/settings', [
+                'business_name' => 'Material Management Restaurant',
+                'business_email' => 'material-management@example.test',
+                'metrial_manage_type' => 'auto',
+            ])
+            ->assertUnprocessable()
+            ->assertJsonPath('errors.metrial_manage_type.0', 'This service is under process');
+
+        $this->withToken($context['token'])
+            ->putJson('/api/settings/'.$settingsId, [
+                'metrial_manage_type' => 'auto',
+            ])
+            ->assertUnprocessable()
+            ->assertJsonPath('errors.metrial_manage_type.0', 'This service is under process');
+
+        $tenant->run(fn () => expect(
+            Settings::query()->whereKey($settingsId)->value('metrial_manage_type'),
+        )->toBe('manual'));
+
+        $this->withToken($context['token'])
+            ->putJson('/api/settings/'.$settingsId, [
+                'metrial_manage_type' => 'manual',
+            ])
+            ->assertOk()
+            ->assertJsonPath('data.metrial_manage_type', 'manual');
+    } finally {
+        $tenant->delete();
+    }
+});
+
 it('rejects reward operations when any loyalty setting is zero', function () {
     $context = createCustomerRewardTenantContext();
     $tenant = $context['tenant'];

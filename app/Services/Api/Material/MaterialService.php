@@ -5,14 +5,61 @@ namespace App\Services\Api\Material;
 use App\Models\Material;
 use App\Models\MaterialTransaction;
 use Illuminate\Database\Eloquent\Builder;
-use Illuminate\Database\Eloquent\Collection;
+use Illuminate\Pagination\LengthAwarePaginator;
+use RuntimeException;
 
 class MaterialService
 {
+    private const PER_PAGE = 20;
+
     /**
-     * @return Collection<int, Material>
+     * @return array<int, array{item_name: string, unit_type: string}>
      */
-    public function list(?string $search = null): Collection
+    public function masterList(): array
+    {
+        $path = database_path('seeders/data/kitchen_items_master.json');
+
+        if (! is_file($path)) {
+            throw new RuntimeException('The kitchen materials master list is missing.');
+        }
+
+        $contents = file_get_contents($path);
+
+        if (! is_string($contents)) {
+            throw new RuntimeException('The kitchen materials master list could not be read.');
+        }
+
+        $materials = json_decode($contents, true, 512, JSON_THROW_ON_ERROR);
+
+        if (! is_array($materials) || ! array_is_list($materials)) {
+            throw new RuntimeException('The kitchen materials master list has an invalid format.');
+        }
+
+        return $materials;
+    }
+
+    /**
+     * @return LengthAwarePaginator<int, array{item_name: string, unit_type: string}>
+     */
+    public function paginatedMasterList(): LengthAwarePaginator
+    {
+        $materials = $this->masterList();
+        $currentPage = LengthAwarePaginator::resolveCurrentPage();
+        $perPage = self::PER_PAGE;
+
+        return (new LengthAwarePaginator(
+            array_slice($materials, ($currentPage - 1) * $perPage, $perPage),
+            count($materials),
+            $perPage,
+            $currentPage,
+            ['path' => LengthAwarePaginator::resolveCurrentPath()],
+        ))->withQueryString();
+    }
+
+    /**
+     * @return LengthAwarePaginator<int, Material>
+     */
+    public function list(?string $search = null): LengthAwarePaginator
     {
         $query = $this->withStockTotals()->orderBy('id');
 
@@ -20,7 +67,7 @@ class MaterialService
             $query->where('item_name', 'like', '%'.$search.'%');
         }
 
-        return $query->get();
+        return $query->paginate(self::PER_PAGE)->withQueryString();
     }
 
     public function find(string $materialId): ?Material

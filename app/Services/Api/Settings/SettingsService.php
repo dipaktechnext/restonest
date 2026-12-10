@@ -3,18 +3,14 @@
 namespace App\Services\Api\Settings;
 
 use App\Models\Settings;
-use App\Services\Subscription\SubscriptionService;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
-use Illuminate\Validation\ValidationException;
 use RuntimeException;
 
 class SettingsService
 {
-    public function __construct(private SubscriptionService $subscriptions) {}
-
     /**
      * Get settings list.
      *
@@ -42,8 +38,6 @@ class SettingsService
      */
     public function create(array $attributes): Settings
     {
-        $this->ensureTaxFeature($attributes);
-
         return DB::transaction(function () use ($attributes) {
 
             $settings = Settings::query()
@@ -83,8 +77,6 @@ class SettingsService
      */
     public function update(string $settingsId, array $attributes): ?Settings
     {
-        $this->ensureTaxFeature($attributes);
-
         $settings = $this->find($settingsId);
 
         if (! $settings) {
@@ -149,29 +141,5 @@ class SettingsService
         }
 
         return $path;
-    }
-
-    /**
-     * @param  array<string, mixed>  $attributes
-     */
-    private function ensureTaxFeature(array $attributes): void
-    {
-        $taxConfigured = filled($attributes['business_gst'] ?? null)
-            || filled($attributes['business_hsn_code'] ?? null)
-            || ($attributes['show_business_gst'] ?? false) === true
-            || ($attributes['show_business_hsn_code'] ?? false) === true
-            || in_array($attributes['show_business_gst'] ?? null, [1, '1'], true)
-            || in_array($attributes['show_business_hsn_code'] ?? null, [1, '1'], true);
-
-        if (! $taxConfigured) {
-            return;
-        }
-
-        $tenantId = tenant()?->getTenantKey();
-        if (! $tenantId || ! $this->subscriptions->tenantHasFeature((string) $tenantId, 'tax.vat_management')) {
-            throw ValidationException::withMessages([
-                'business_gst' => 'The active subscription does not include VAT and tax management.',
-            ]);
-        }
     }
 }

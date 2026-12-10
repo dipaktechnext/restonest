@@ -156,6 +156,7 @@ it('generates a tenant invoice PDF and sends it as a WhatsApp document only once
                 'show_business_gst' => '1',
                 'show_business_hsn_code' => '1',
                 'bearer_token' => 'test-whatsapp-api-token',
+                'ebill_sent_whatsapp' => true,
             ]);
 
             $viewHtml = view('bill.index', [
@@ -285,6 +286,8 @@ it('regenerates an invoice PDF instead of reusing a stale file without order ite
             expect($pdfContents)
                 ->toStartWith('%PDF-')
                 ->not->toBe($stalePdfContents);
+
+            Http::assertSentCount(0);
         });
     } finally {
         $tenant->delete();

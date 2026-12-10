@@ -3,15 +3,11 @@
 namespace App\Services\Api\Waiter;
 
 use App\Models\Waiter;
-use App\Services\Subscription\SubscriptionService;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Support\Collection;
-use Illuminate\Validation\ValidationException;
 
 class WaiterService
 {
-    public function __construct(private SubscriptionService $subscriptions) {}
-
     /**
      * Paginated list with optional filters.
      *
@@ -38,23 +34,6 @@ class WaiterService
 
     public function create(array $data): Waiter
     {
-        $tenantId = tenant()?->getTenantKey();
-        if ($tenantId) {
-            $currentWaiters = Waiter::query()->count();
-
-            if (! $this->subscriptions->tenantAllowsFeatureUsage(
-                (string) $tenantId,
-                'staff.multiple_captains',
-                $currentWaiters,
-                1,
-                1,
-            )) {
-                throw ValidationException::withMessages([
-                    'name' => 'The active subscription captain limit has been reached.',
-                ]);
-            }
-        }
-
         $data['status'] = $data['status'] ?? Waiter::STATUS_ACTIVE;
 
         return Waiter::create($data);
@@ -94,23 +73,6 @@ class WaiterService
         }
 
         if ($waiter->trashed()) {
-            $tenantId = tenant()?->getTenantKey();
-
-            if (
-                $tenantId
-                && ! $this->subscriptions->tenantAllowsFeatureUsage(
-                    (string) $tenantId,
-                    'staff.multiple_captains',
-                    Waiter::query()->count(),
-                    1,
-                    1,
-                )
-            ) {
-                throw ValidationException::withMessages([
-                    'name' => 'The active subscription captain limit has been reached.',
-                ]);
-            }
-
             $waiter->restore();
         }
 
