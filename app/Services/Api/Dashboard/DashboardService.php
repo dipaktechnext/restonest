@@ -3,11 +3,10 @@
 namespace App\Services\Api\Dashboard;
 
 use App\Models\Category;
+use App\Models\MaterialTransaction;
 use App\Models\Menu;
 use App\Models\Order;
 use App\Models\Payments;
-use Illuminate\Database\Query\Builder;
-use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 
 class DashboardService
@@ -50,61 +49,60 @@ class DashboardService
     }
 
     /**
-     * @return array{period: string, year: int, months: array<int, array{month_number: int, month: string, revenue: float, net_sales: float, profit: float}>}
+     * @return array{period: string, year: int, days: array<int, array{date: string, revenue: float, total_cost: float, profit: float}>}
      */
     public function salesOverview(): array
     {
         $database = DB::connection('tenant');
         $now = now();
         $year = $now->year;
-        $startOfYear = $now->copy()->startOfYear();
-        $startOfNextYear = $startOfYear->copy()->addYear();
-        $monthExpression = 'SUBSTR(orders.created_at, 1, 7)';
+        $startOfMonth = $now->copy()->startOfMonth();
+        $startOfNextMonth = $startOfMonth->copy()->addMonth();
+        $dateExpression = 'SUBSTR(orders.created_at, 1, 10)';
 
-        $revenueByMonth = $database->table('payments')
+        $revenueByDate = $database->table('payments')
             ->join('orders', 'orders.id', '=', 'payments.order_id')
             ->join('carts', 'carts.id', '=', 'orders.cart_id')
             ->where('payments.status', 'completed')
             ->where('carts.status', 'ordered')
-            ->where('orders.created_at', '>=', $startOfYear)
-            ->where('orders.created_at', '<', $startOfNextYear)
-            ->selectRaw($monthExpression.' as month_key, SUM(payments.amount) as revenue')
-            ->groupByRaw($monthExpression)
-            ->pluck('revenue', 'month_key');
+            ->where('orders.created_at', '>=', $startOfMonth)
+            ->where('orders.created_at', '<', $startOfNextMonth)
+            ->selectRaw($dateExpression.' as date_key, SUM(payments.amount) as revenue')
+            ->groupByRaw($dateExpression)
+            ->pluck('revenue', 'date_key');
 
-        $netSalesByMonth = $database->table('orders')
-            ->join('carts', 'carts.id', '=', 'orders.cart_id')
-            ->where('orders.created_at', '>=', $startOfYear)
-            ->where('orders.created_at', '<', $startOfNextYear)
-            ->where('carts.status', 'ordered')
-            ->whereExists(static function (Builder $query): void {
-                $query->selectRaw('1')
-                    ->from('payments')
-                    ->whereColumn('payments.order_id', 'orders.id')
-                    ->where('payments.status', 'completed');
-            })
-            ->selectRaw($monthExpression.' as month_key, SUM(carts.subtotal - carts.discount_amount) as net_sales')
-            ->groupByRaw($monthExpression)
-            ->pluck('net_sales', 'month_key');
+        $totalCostByDate = $database->table('material_transactions')
+            ->where('transaction_date', '>=', $startOfMonth->toDateString())
+            ->where('transaction_date', '<', $startOfNextMonth->toDateString())
+            ->whereIn('transaction_type', [
+                MaterialTransaction::TYPE_STOCK_OUT,
+                MaterialTransaction::TYPE_RETURN,
+            ])
+            ->select('transaction_date as date_key')
+            ->selectRaw(
+                'SUM(CASE WHEN transaction_type = ? THEN amount ELSE -amount END) as total_cost',
+                [MaterialTransaction::TYPE_STOCK_OUT],
+            )
+            ->groupBy('transaction_date')
+            ->pluck('total_cost', 'date_key');
 
-        $months = [];
-        for ($monthNumber = 1; $monthNumber <= 12; $monthNumber++) {
-            $yearMonth = sprintf('%04d-%02d', $year, $monthNumber);
-            $revenue = (float) $revenueByMonth->get($yearMonth, 0);
-            $netSales = (float) $netSalesByMonth->get($yearMonth, 0);
-            $months[] = [
-                'month_number' => $monthNumber,
-                'month' => Carbon::create($year, $monthNumber, 1)->format('M'),
+        $days = [];
+        for ($date = $startOfMonth->copy(); $date->lt($startOfNextMonth); $date->addDay()) {
+            $dateKey = $date->toDateString();
+            $revenue = (float) $revenueByDate->get($dateKey, 0);
+            $totalCost = (float) $totalCostByDate->get($dateKey, 0);
+            $days[] = [
+                'date' => $dateKey,
                 'revenue' => round($revenue, 2),
-                'net_sales' => round($netSales, 2),
-                'profit' => round($revenue - $netSales, 2),
+                'total_cost' => round($totalCost, 2),
+                'profit' => round($revenue - $totalCost, 2),
             ];
         }
 
         return [
-            'period' => 'this_year',
+            'period' => 'this_month',
             'year' => $year,
-            'months' => $months,
+            'days' => $days,
         ];
     }
 }

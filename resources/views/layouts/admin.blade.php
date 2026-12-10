@@ -366,6 +366,16 @@
             }
 
             document.documentElement.innerHTML = page.documentElement.innerHTML;
+
+            const pageScript = document.querySelector('script[data-admin-page-script]');
+            if (pageScript) {
+                const executableScript = document.createElement('script');
+                Array.from(pageScript.attributes).forEach((attribute) => {
+                    executableScript.setAttribute(attribute.name, attribute.value);
+                });
+                executableScript.textContent = pageScript.textContent;
+                pageScript.replaceWith(executableScript);
+            }
         };
 
         const showAdminFormError = (form) => {

@@ -105,6 +105,10 @@ class GenerateAndSendOrderInvoice implements ShouldBeUnique, ShouldQueue
             throw new RuntimeException('The invoice PDF could not be saved to public storage.');
         }
 
+        if (! $settings->ebill_sent_whatsapp) {
+            return;
+        }
+
         if (! $customer || ! is_string($customer->phone) || trim($customer->phone) === '') {
             Log::warning('Invoice PDF generated, but WhatsApp delivery was skipped because the order has no customer phone.', [
                 'tenant_id' => $this->tenantId,

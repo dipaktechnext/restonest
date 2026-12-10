@@ -35,6 +35,7 @@ class MaterialTransaction extends Model
 
     protected $fillable = [
         'material_id',
+        'purchase_id',
         'transaction_type',
         'transaction_mode',
         'item_name',
@@ -60,5 +61,13 @@ class MaterialTransaction extends Model
     public function material(): BelongsTo
     {
         return $this->belongsTo(Material::class);
+    }
+
+    /**
+     * @return BelongsTo<Purchase, $this>
+     */
+    public function purchase(): BelongsTo
+    {
+        return $this->belongsTo(Purchase::class);
     }
 }

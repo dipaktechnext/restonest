@@ -26,5 +26,8 @@ class Settings extends Model
         'clp_points_per_minimum_spend',
         'api_token',
         'bearer_token',
+        'ebill_sent_whatsapp',
+        'metrial_manage_type',
+        'whatsapp_connect_access',
     ];
 }

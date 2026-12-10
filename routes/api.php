@@ -14,6 +14,7 @@ use App\Http\Controllers\Api\MenuItem\MenuAddonController;
 use App\Http\Controllers\Api\MenuItem\MenuItemController;
 use App\Http\Controllers\Api\MenuItem\MenuVariantController;
 use App\Http\Controllers\Api\Order\OrderController;
+use App\Http\Controllers\Api\Purchase\PurchaseController;
 use App\Http\Controllers\Api\Restaurant\RestaurantController;
 use App\Http\Controllers\Api\Settings\SettingsController;
 use App\Http\Controllers\Api\SubscriptionController;
@@ -65,6 +66,9 @@ Route::middleware('auth:sanctum')->group(function () {
             ->name('api.materials.transactions.index');
         Route::post('materials/{material}/transactions', [MaterialTransactionController::class, 'store'])
             ->name('api.materials.transactions.store');
+        Route::get('purchases', [PurchaseController::class, 'index'])->name('api.purchases.index');
+        Route::post('purchases', [PurchaseController::class, 'store'])->name('api.purchases.store');
+        Route::get('purchases/{purchase}', [PurchaseController::class, 'show'])->name('api.purchases.show');
         Route::apiResource('menu-items', MenuItemController::class)->names(['index' => 'api.menu-items.index', 'store' => 'api.menu-items.store', 'show' => 'api.menu-items.show', 'update' => 'api.menu-items.update', 'destroy' => 'api.menu-items.destroy']);
         Route::apiResource('menu-items.variants', MenuVariantController::class)->names(['index' => 'api.menu-items.variants.index', 'store' => 'api.menu-items.variants.store', 'show' => 'api.menu-items.variants.show', 'update' => 'api.menu-items.variants.update', 'destroy' => 'api.menu-items.variants.destroy']);
         Route::apiResource('menu-items.addons', MenuAddonController::class)->names(['index' => 'api.menu-items.addons.index', 'store' => 'api.menu-items.addons.store', 'show' => 'api.menu-items.addons.show', 'update' => 'api.menu-items.addons.update', 'destroy' => 'api.menu-items.addons.destroy']);

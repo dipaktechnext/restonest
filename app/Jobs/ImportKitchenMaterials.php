@@ -3,6 +3,7 @@
 namespace App\Jobs;
 
 use App\Models\Material;
+use App\Models\Tenant;
 use App\Services\Api\Material\MaterialService;
 use Illuminate\Contracts\Queue\ShouldBeUnique;
 use Illuminate\Contracts\Queue\ShouldQueue;
@@ -10,6 +11,7 @@ use Illuminate\Foundation\Queue\Queueable;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use RuntimeException;
+use Stancl\Tenancy\Tenancy;
 use Throwable;
 
 class ImportKitchenMaterials implements ShouldBeUnique, ShouldQueue
@@ -36,12 +38,31 @@ class ImportKitchenMaterials implements ShouldBeUnique, ShouldQueue
 
     public function handle(MaterialService $materials): void
     {
-        $tenant = tenant();
+        $tenancy = app(Tenancy::class);
+        $previousTenant = $tenancy->tenant;
 
-        if (! $tenant || (string) $tenant->getTenantKey() !== $this->tenantId) {
-            throw new RuntimeException('Kitchen materials import requires its dispatching tenant context.');
+        if ($previousTenant && (string) $previousTenant->getTenantKey() === $this->tenantId) {
+            $this->importMaterials($materials);
+
+            return;
         }
 
+        $tenant = Tenant::on(config('tenancy.database.central_connection'))->findOrFail($this->tenantId);
+        $tenancy->initialize($tenant);
+
+        try {
+            $this->importMaterials($materials);
+        } finally {
+            if ($previousTenant) {
+                $tenancy->initialize($previousTenant);
+            } else {
+                $tenancy->end();
+            }
+        }
+    }
+
+    private function importMaterials(MaterialService $materials): void
+    {
         $items = $materials->masterList();
 
         if ($items === []) {
